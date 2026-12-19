@@ -20,6 +20,9 @@ const SEG = (() => {
   const normChave = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   const normUsuario = s => String(s || '').trim().toLowerCase();
   let chaveDados = null;
+  /* Título das telas de entrada: o nome do app até escolher o perfil; depois, o nome dela. */
+  let tituloTela = 'Xodozinho';
+  const cab = () => `<h1>✦ ${String(tituloTela).toUpperCase().replace(/[&<>"']/g, '')}</h1>`;
 
   /* ---------- criptografia ---------- */
   async function derivar(segredo, salB64, rodadas = RODADAS) {
@@ -76,7 +79,7 @@ const SEG = (() => {
   /** Tela que mostra a chave de recuperação e só segue quando a pessoa confirma que anotou. */
   function telaChave(chave, titulo, texto) {
     return new Promise(ok => {
-      mostrar(`<h1>✦ ANA</h1><h3>${titulo}</h3><p>${texto}</p><div class="chave-grande" id="sgMostra"></div>
+      mostrar(`${cab()}<h3>${titulo}</h3><p>${texto}</p><div class="chave-grande" id="sgMostra"></div>
         <label class="cfg"><span>Anotei a chave em um lugar seguro</span><input type="checkbox" id="sgAnotei"></label>
         <button class="principal" id="sgOk" disabled>Continuar</button>`);
       $('sgMostra').textContent = chave;
@@ -88,7 +91,7 @@ const SEG = (() => {
   /** Primeira vez (ou migração da versão com chave de acesso): criar usuário e senha. */
   function telaCriar(podeVoltar) {
     return new Promise(pronto => {
-      mostrar(`<h1>✦ ANA</h1><p><b>Crie seu usuário e senha.</b> Eles protegem a Ana: sem a senha, ninguém abre o app nem lê as conversas.</p>
+      mostrar(`${cab()}<p><b>Crie seu usuário e senha.</b> Eles protegem a Ana: sem a senha, ninguém abre o app nem lê as conversas.</p>
         <form id="sgForm"><input id="sgUser" autocomplete="username" placeholder="Usuário" maxlength="40">
         ${campoSenha('sgS1', 'Senha (mín. 6 caracteres)', 'new-password')}<div class="small" id="sgForca"></div>
         ${campoSenha('sgS2', 'Repita a senha', 'new-password')}
@@ -125,7 +128,7 @@ const SEG = (() => {
   /** Tela de entrada. `jaDentro` = só trancou a tela (o app já estava aberto). */
   function telaEntrar(auth, jaDentro) {
     return new Promise(pronto => {
-      mostrar(`<h1>✦ ANA</h1><p>${jaDentro ? '🔒 A Ana está trancada.' : 'Entre com seu usuário e senha.'}</p>
+      mostrar(`${cab()}<p>${jaDentro ? '🔒 A Ana está trancada.' : 'Entre com seu usuário e senha.'}</p>
         <form id="sgForm"><input id="sgUser" autocomplete="username" placeholder="Usuário">
         ${campoSenha('sgS1', 'Senha', 'current-password')}
         <button class="principal" type="submit" id="sgBtn">Entrar</button></form><p class="erro" id="sgErro"></p>
@@ -152,7 +155,7 @@ const SEG = (() => {
   /** Esqueci a senha: chave de recuperação → senha nova. */
   function telaRecuperar(auth) {
     return new Promise(pronto => {
-      mostrar(`<h1>✦ ANA</h1><h3>Esqueci a senha</h3><p class="small">Digite a <b>chave de recuperação</b> (aquela que apareceu quando você criou a senha) e escolha uma senha nova. Nada é perdido.</p>
+      mostrar(`${cab()}<h3>Esqueci a senha</h3><p class="small">Digite a <b>chave de recuperação</b> (aquela que apareceu quando você criou a senha) e escolha uma senha nova. Nada é perdido.</p>
         <form id="sgForm"><input id="sgRec" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX-XXXX">
         <input id="sgUser" autocomplete="username" placeholder="Usuário (pode trocar)">
         ${campoSenha('sgS1', 'Senha nova (mín. 6 caracteres)', 'new-password')}
@@ -183,7 +186,7 @@ const SEG = (() => {
   /** Último recurso: apagar tudo. */
   function telaApagar(auth) {
     return new Promise(pronto => {
-      mostrar(`<h1>✦ ANA</h1><h3>⚠ Perdi a senha e a chave</h3>
+      mostrar(`${cab()}<h3>⚠ Perdi a senha e a chave</h3>
         <p>Sem a senha e sem a chave de recuperação, <b>não existe jeito de abrir os dados</b>: é isso que protege a Ana.</p>
         <p>A única saída é <b>apagar tudo</b> (conversas, memórias, diário, sonhos e o progresso com a Ana) e começar do zero. Se você tiver um backup exportado, dá para importar depois.</p>
         <p class="small">Para confirmar, digite <b>APAGAR TUDO</b>:</p>
@@ -231,7 +234,7 @@ const SEG = (() => {
     const l = lerPerfis().sort((a, b) => (b.usado || 0) - (a.usado || 0));
     if (!l.length) return { db: 'ana', novo: true };
     return new Promise(pronto => {
-      mostrar(`<h1>✦ ANA</h1><p>Quem vai entrar?</p><div class="perfis" id="sgPerfis"></div>
+      mostrar(`${cab()}<p>Quem vai entrar?</p><div class="perfis" id="sgPerfis"></div>
         <button id="sgNovoPerfil" style="margin-top:10px">➕ Novo perfil</button>`);
       for (const p of l) {
         const b = document.createElement('button'); b.className = 'perfil';
@@ -248,7 +251,7 @@ const SEG = (() => {
   /** Depois de criar o perfil: o nome da companheira (dá para mudar depois em Configurações). */
   function telaNome() {
     return new Promise(pronto => {
-      mostrar(`<h1>✦ ANA</h1><p><b>Como ela vai se chamar?</b></p>
+      mostrar(`${cab()}<p><b>Como ela vai se chamar?</b></p>
         <p class="small">É o nome da sua companheira virtual. Você pode trocar depois em ⚙ Configurações.</p>
         <form id="sgForm"><input id="sgNome" maxlength="20" value="Ana" autocomplete="off">
         <button class="principal" type="submit" id="sgBtn">Continuar</button></form><p class="erro" id="sgErro"></p>`);
@@ -269,6 +272,7 @@ const SEG = (() => {
     await DB.iniciar(perfil.db);
     NOME.definir(await DB.kv('nome_companheira', 'Ana'));
     const auth = await DB.kv('auth');
+    if (auth) tituloTela = NOME.atual();
     chaveDados = auth ? await telaEntrar(auth, false) : await telaCriar(perfil.voltar);
     DB.usarChave(chaveDados);
     if (!auth) await telaNome();

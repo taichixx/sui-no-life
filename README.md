@@ -1,8 +1,8 @@
-# ✦ Ana — companheira virtual
+# ✦ Xodozinho — sua companheira virtual
 
 Criado por **[@taichixx](https://github.com/taichixx)**.
 
-A Ana é uma companheira virtual com casa, rotina, memória, diário e sonhos. Ela conversa usando uma IA que roda **na sua própria rede de casa** (por exemplo, o Garlic LLM num PS4, ou qualquer servidor compatível com a API da OpenAI). Nada vai para a internet.
+O Xodozinho é uma companheira virtual com casa, rotina, memória, diário e sonhos. **Você escolhe o nome dela** (o padrão é Ana). Ela conversa usando uma IA que roda **na sua própria rede de casa** (por exemplo, o Garlic LLM num PS4, ou qualquer servidor compatível com a API da OpenAI). Nada vai para a internet.
 
 ## O que ela faz
 
@@ -19,10 +19,10 @@ A Ana é uma companheira virtual com casa, rotina, memória, diário e sonhos. E
 
 ## Baixar
 
-Veja a página de [**Releases**](https://github.com/taichixx/ana-companheira/releases):
+Veja a página de [**Releases**](https://github.com/taichixx/xodozinho/releases):
 
 - **Android:** baixe o `.apk`, abra no celular e permita "instalar apps desconhecidos".
-- **Linux (PC):** baixe o `.zip`, descompacte e abra o arquivo `Ana`.
+- **Linux (PC):** baixe o `.zip`, descompacte e abra o arquivo `Xodozinho`.
 
 ## Configurar a IA
 
@@ -36,7 +36,7 @@ A Ana usa uma IA que roda **na sua casa** (sem internet, sem conta, sem mensalid
 | **llama.cpp** (`llama-server`) | PC | 8080 | `llama-server -m modelo.gguf --host 0.0.0.0`. |
 | **Garlic LLM** | PS4 | 8080 | Abra o Garlic e espere o modelo carregar. |
 
-Depois abra a Ana: ela procura sozinha no próprio aparelho e na rede de casa. Se não achar, vá em **⚙ Configurações → Conexão com a IA** e digite o IP (use `127.0.0.1` se a IA estiver no mesmo PC). Lá também tem um passo a passo.
+Depois abra o Xodozinho: ele procura sozinha no próprio aparelho e na rede de casa. Se não achar, vá em **⚙ Configurações → Conexão com a IA** e digite o IP (use `127.0.0.1` se a IA estiver no mesmo PC). Lá também tem um passo a passo.
 
 💡 Modelos de 7B a 9B que falam português funcionam bem (ex.: Qwen 2.5 7B). Modelo maior = respostas melhores, porém mais lentas.
 

@@ -1,14 +1,14 @@
 {
-  "name": "ana",
-  "productName": "Ana",
-  "version": "1.8.3",
-  "description": "Ana: companheira virtual (casa + conversa), funciona sem internet",
+  "name": "xodozinho",
+  "productName": "Xodozinho",
+  "version": "1.8.4",
+  "description": "Xodozinho: companheira virtual (casa + conversa), funciona sem internet",
   "main": "desktop/main.js",
   "private": true,
   "scripts": {
     "start": "electron .",
-    "empacotar": "electron-packager . Ana --platform=linux --arch=x64 --out=dist-novo --overwrite --icon=www/img/icone.png --ignore=^/dist --ignore=^/android --ignore=^/LEIA-ME.txt --ignore=^/recursos --ignore=^/.git --ignore=^/node_modules/@capacitor && mkdir -p dist && (test -d dist/Ana-linux-x64 && mv dist/Ana-linux-x64 dist/antigo || true) && mv dist-novo/Ana-linux-x64 dist/ && rmdir dist-novo && rm -rf dist/antigo",
-    "apk": "npx cap sync android && cd android && JAVA_HOME=$(ls -d ~/Android/jdk-21*) ANDROID_HOME=$HOME/Android/sdk ./gradlew assembleRelease --no-daemon -q && cp app/build/outputs/apk/release/app-release.apk ~/Downloads/Ana-$npm_package_version.apk"
+    "empacotar": "electron-packager . Xodozinho --platform=linux --arch=x64 --out=dist-novo --overwrite --icon=www/img/icone.png --ignore=^/dist --ignore=^/android --ignore=^/LEIA-ME.txt --ignore=^/recursos --ignore=^/.git --ignore=^/node_modules/@capacitor && mkdir -p dist && (test -d dist/Xodozinho-linux-x64 && mv dist/Xodozinho-linux-x64 dist/antigo || true) && mv dist-novo/Xodozinho-linux-x64 dist/ && rmdir dist-novo && rm -rf dist/antigo",
+    "apk": "npx cap sync android && cd android && JAVA_HOME=$(ls -d ~/Android/jdk-21*) ANDROID_HOME=$HOME/Android/sdk ./gradlew assembleRelease --no-daemon -q && cp app/build/outputs/apk/release/app-release.apk ~/Downloads/Xodozinho-$npm_package_version.apk"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.6.11",
@@ -20,9 +20,9 @@
   },
   "license": "GPL-3.0-only",
   "author": "taichixx (https://github.com/taichixx)",
-  "homepage": "https://github.com/taichixx/ana-companheira",
+  "homepage": "https://github.com/taichixx/xodozinho",
   "repository": {
     "type": "git",
-    "url": "https://github.com/taichixx/ana-companheira.git"
+    "url": "https://github.com/taichixx/xodozinho.git"
   }
 }

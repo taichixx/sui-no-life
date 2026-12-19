@@ -359,7 +359,7 @@ const TELAS = (() => {
     $('cfgLayout').value = CASA.layout(); $('cfgVel').value = CONFIG.get('vel_texto'); $('cfgFonte').value = CONFIG.get('fonte');
     $('cfgNotif').checked = CONFIG.get('notificacoes') !== false; $('cfgSons').checked = CONFIG.get('sons') !== false; $('cfgMusica').checked = CONFIG.get('musica') !== false; $('cfgSync').checked = CONFIG.get('sync') !== false; atualizarSync();
     $('cfgConvites').checked = CONFIG.get('convites'); $('cfgIniciativa').checked = CONFIG.get('iniciativa') !== false; $('cfgRealista').checked = CONFIG.get('resposta_realista') !== false; $('cfgPausaResp').checked = CONFIG.get('pausa_resposta') !== false; $('cfgTempoFechado').checked = CONFIG.get('tempo_fechado') !== false; $('cfgTranca').value = CONFIG.get('auto_tranca');
-    $('ajSobre').textContent = `Ana 1.8.3 · ${window.anaNativo?.plataforma === 'pc' ? 'programa do PC' : 'app'} · dados ${DB.temCripto() ? 'criptografados' : 'sem criptografia'} neste aparelho · ${await DB.contar('messages')} mensagens, ${await DB.contar('memories')} memórias.`;
+    $('ajSobre').textContent = `Xodozinho 1.8.4 · ${window.anaNativo?.plataforma === 'pc' ? 'programa do PC' : 'app'} · dados ${DB.temCripto() ? 'criptografados' : 'sem criptografia'} neste aparelho · ${await DB.contar('messages')} mensagens, ${await DB.contar('memories')} memórias.`;
     await mostrarConexao(false);
   }
   function ligarAjustes() {

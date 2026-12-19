@@ -61,7 +61,7 @@
     document.addEventListener('visibilitychange', async () => { if (!document.hidden) { await MUNDO.avancar(); TELAS.atualizarTopo(); CASA.tique(); } });
   } catch (e) {
     console.error(e);
-    document.getElementById('blqCaixa').innerHTML = '<h1>✦ ANA</h1><p class="erro"></p>';
+    document.getElementById('blqCaixa').innerHTML = '<h1>✦ XODOZINHO</h1><p class="erro"></p>';
     document.querySelector('#blqCaixa .erro').textContent = 'Erro ao iniciar: ' + (e.message || e);
     document.getElementById('bloqueio').classList.remove('oculto');
   }

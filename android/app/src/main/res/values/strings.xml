@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Ana</string>
-    <string name="title_activity_main">Ana</string>
+    <string name="app_name">Xodozinho</string>
+    <string name="title_activity_main">Xodozinho</string>
     <string name="package_name">com.ana.companheira</string>
     <string name="custom_url_scheme">com.ana.companheira</string>
 </resources>
