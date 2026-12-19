@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' http: https:">
+<title>Ana</title>
+<link rel="icon" href="img/icone.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body class="lay-normal">
+<div id="bloqueio"><div id="blqCaixa"><h1>✦ ANA</h1><p class="small">Carregando…</p></div></div>
+
+<div id="app">
+  <header class="topo">
+    <span class="marca">✦ Ana</span>
+    <div class="pills">
+      <span class="pill" id="pRelogio" style="cursor:pointer" title="Tempo e rotina">--:--</span>
+      <span class="pill" id="pLocal">--</span>
+      <span class="pill" id="pHumor">--</span>
+      <span class="pill" id="pClima" title="Clima">--</span>
+      <span class="pill" id="pDinheiro" title="Seu dinheiro">💰 --</span>
+      <span class="pill coracoes oculto" id="pAmor" title="Nível de amor (aparece com afinidade 70+)"></span>
+      <span class="pill" id="pIA" title="Conexão com a IA do PS4"><span class="ponto" id="iaPonto"></span><span id="iaTxt">IA</span></span>
+    </div>
+    <div class="rel"><b id="relNome">Conhecidos</b><div class="bar"><i id="relBar"></i></div><span id="relDica"></span></div>
+  </header>
+  <nav class="abas" id="abas">
+    <button data-aba="casa" class="ativa">🏠 Casa</button>
+    <button data-aba="conversa">💬 Conversa <span class="badge oculto" id="badgeConversa"></span></button>
+    <button data-aba="memorias">🧠 Memórias</button>
+    <button data-aba="agenda">📅 Agenda</button>
+    <button data-aba="loja">🛍 Loja</button>
+    <button data-aba="diario">📔 Diário</button>
+    <button data-aba="sonhos">☾ Sonhos</button>
+    <button data-aba="rotina">🕒 Rotina</button>
+    <button data-aba="ajustes">⚙ Configurações</button>
+  </nav>
+
+  <main class="conteudo">
+    <!-- ================= CASA ================= -->
+    <section class="aba cheia" id="aba-casa">
+      <div class="casa">
+        <div class="casa-barra">
+          <button class="fullonly" id="bChat" title="Conversar">💬</button>
+          <button class="fullonly" id="bSair" title="Sair da tela cheia">✕</button>
+          <button id="bLay" title="Mudar layout">⛶ <span id="layName">Auto</span></button>
+        </div>
+        <div class="stage map" id="stage">
+          <div class="view" id="view"></div>
+          <div class="tint" id="tint"></div><div class="chuva" id="chuva"></div><div class="vig"></div>
+          <div class="place" id="place">Mapa da casa</div>
+          <div class="mapbox"><div id="hots" style="position:absolute;inset:0"></div></div>
+          <div class="spw" id="spw"><div class="sp"><img id="spImg" alt=""></div></div>
+          <div class="curtain" id="curtain"><div id="curtainIcon">♥</div></div>
+          <div class="lock" id="lock"></div>
+        </div>
+        <div class="hud">
+          <div class="invite" id="invite">
+            <div class="small">✦ Ana está te chamando…</div>
+            <div id="inviteText" style="margin-top:4px"></div>
+            <div class="row" id="inviteBtns"></div>
+          </div>
+          <div class="dialog" id="dialog"><div class="who">Ana</div><img class="face" id="face" alt=""><div><div class="text" id="text"></div></div><div class="hint" id="hint"></div></div>
+          <div class="choices" id="choices"></div>
+          <div class="chat"><input id="msg" placeholder="Converse com a Ana… (use *asteriscos* para ações: *chego perto dela*)" autocomplete="off" maxlength="2000"><button id="send">Enviar</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= CONVERSA ================= -->
+    <section class="aba oculto" id="aba-conversa"><div class="pagina">
+      <p class="small">Histórico das conversas com a Ana (as últimas 150 mensagens).</p>
+      <div class="chatlog" id="chatlog"></div>
+      <div class="envio"><input id="msg2" placeholder="Converse com a Ana… (use *asteriscos* para ações: *chego perto dela*)" autocomplete="off" maxlength="2000"><button id="send2">Enviar</button></div>
+    </div></section>
+
+    <!-- ================= MEMÓRIAS ================= -->
+    <section class="aba oculto" id="aba-memorias"><div class="pagina">
+      <h2>Memórias</h2>
+      <p class="muted">A Ana guarda sozinha o que é importante nas conversas. Você também pode adicionar, editar e apagar.</p>
+      <div class="card">
+        <div class="linha"><select id="mDono"><option value="usuario">Sobre mim</option><option value="ana">Sobre a Ana</option></select>
+          <select id="mCat"></select>
+          <select id="mImp"><option value="2">Importância normal</option><option value="3">Muito importante</option><option value="1">Pouco importante</option></select></div>
+        <textarea id="mTexto" placeholder="Ex.: Meu aniversário é em março." style="margin-top:8px"></textarea>
+        <div class="linha" style="margin-top:8px"><button class="principal" id="mAdd">Salvar memória</button></div>
+      </div>
+      <div class="linha"><input id="mBusca" placeholder="Buscar…"><select id="mQuem"><option value="">Todas</option><option value="usuario">Sobre mim</option><option value="ana">Sobre a Ana</option></select></div>
+      <div id="mLista"></div>
+    </div></section>
+
+    <section class="aba oculto" id="aba-agenda"><div class="pagina"><h2>📅 Agenda</h2>
+      <p class="muted">Encontros marcados com a Ana. Dá para marcar pela conversa (ex.: <i>"dia 12 vamos ao parque?"</i>, <i>"sábado à tarde quer tomar sorvete?"</i>) ou aqui. A Ana decide se aceita, conforme a relação, o humor, as faltas e as provas.</p>
+      <div class="card"><h3>Convidar a Ana</h3>
+        <div class="linha"><label>Dia<select id="agDia"></select></label><label style="max-width:140px">Horário<input type="time" id="agHora" value="15:00"></label></div>
+        <div class="linha" style="margin-top:8px"><label>O que fazer<input id="agAtv" placeholder="tomar sorvete, ver um filme, passear…" maxlength="80"></label><label>Onde<input id="agLugar" placeholder="parque, shopping, livraria…" maxlength="60"></label></div>
+        <p class="small" id="agAviso"></p>
+        <div class="linha"><button class="principal" id="agMarcar">Convidar</button></div>
+        <div class="card oculto" id="agResposta" style="margin-bottom:0"></div>
+      </div>
+      <div id="agLista"></div>
+      <div class="card"><h3>🎂 Datas especiais</h3>
+        <div class="linha"><label style="max-width:220px">Seu aniversário (dia/mês)<input id="agAniv" placeholder="ex.: 25/03" maxlength="5"></label><button id="agAnivOk">Salvar</button></div>
+        <div id="agDatas" style="margin-top:8px"></div></div>
+      <div class="card"><h3>📝 Boletim da Ana</h3><div id="agNotas"></div></div>
+    </div></section>
+
+    <section class="aba oculto" id="aba-loja"><div class="pagina"><h2>🛍 Loja <span class="dinheiro" id="ljDinheiro"></span></h2>
+      <div class="card"><h3>💼 Trabalhar</h3>
+        <p class="small">Cada hora de trabalho vale 1.000. O tempo do mundo passa enquanto você trabalha, e a Ana segue a rotina dela sem você.</p>
+        <div class="linha"><label>Trabalho<select id="ljTrab"></select></label><label style="max-width:150px">Horas<select id="ljHoras"></select></label><button class="principal" id="ljTrabalhar">Trabalhar</button></div>
+      </div>
+      <div class="card"><h3>🎒 Sua mochila</h3><div id="ljMochila" class="lj-mochila"></div><p class="small">Para dar um presente, vá até a Ana (num cômodo da casa ou num encontro) e use <b>🎁 Presentes</b>.</p></div>
+      <div id="ljCatalogo"></div>
+    </div></section>
+
+    <section class="aba oculto" id="aba-diario"><div class="pagina"><h2>Diário</h2><p class="muted">O que a Ana escreve antes de dormir.</p><div id="dLista"></div></div></section>
+    <section class="aba oculto" id="aba-sonhos"><div class="pagina"><h2>Sonhos</h2><p class="muted">Pensamentos e desejos que aparecem durante o sono.</p><div id="sLista"></div></div></section>
+    <section class="aba oculto" id="aba-rotina"><div class="pagina"><h2>Rotina e calendário</h2>
+      <p class="muted">Ano de 360 dias, com 12 meses de 30 dias. A velocidade do relógio muda em Configurações ou aqui embaixo.</p>
+      <div class="card"><h3>⏱ Tempo</h3>
+        <div class="linha"><label>Velocidade<select class="selVel"></select></label><button id="tPausa">⏸ Pausar o tempo</button></div>
+        <p class="small" style="margin:10px 0 4px">Pular para…</p>
+        <div class="linha" id="tPulos">
+          <button data-pulo="manha">🌅 Próxima manhã</button><button data-pulo="almoco">🍱 Almoço (12h)</button><button data-pulo="aula_fim">🏫 Depois da aula (17h30)</button>
+          <button data-pulo="noite">🌆 Noite (19h)</button><button data-pulo="dormir">🌙 Hora de dormir (21h)</button><button data-pulo="fds">🎉 Fim de semana</button>
+        </div>
+        <div class="linha" style="margin-top:8px"><label>Ou um horário<input type="time" id="tHora" value="15:00"></label><button id="tIr">Ir para esse horário</button></div>
+        <p class="small">Pular faz a Ana viver esse tempo: a energia muda, ela dorme e escreve o diário se passar da noite.</p>
+      </div>
+      <div class="card" id="rPlano"></div><div class="card" id="rAcoes"></div><div class="card" id="rRegistro"></div></div></section>
+
+    <!-- ================= CONFIGURAÇÕES ================= -->
+    <section class="aba oculto" id="aba-ajustes"><div class="pagina">
+      <h2>⚙ Configurações</h2>
+
+      <div class="card"><h3>🎮 Conexão com o PS4</h3>
+        <p class="small">A Ana fala com o Garlic LLM do PS4 pela rede Wi-Fi de casa (sem internet). O PC ou o celular precisam estar na mesma rede que o PS4.</p>
+        <div class="conexao" id="cxEstado"><span class="ponto" id="cxPonto"></span><span id="cxTexto">Verificando…</span></div>
+        <div class="linha" style="margin-top:8px"><button class="principal" id="cxProcurar">🔍 Procurar o PS4 na rede</button><button id="cxTestar">Testar conexão</button></div>
+        <div class="barra-prog oculto" id="cxProg"><i></i></div>
+        <div id="cxAchados"></div>
+        <details style="margin-top:10px"><summary class="small">Configurar na mão</summary>
+          <div class="linha" style="margin-top:8px"><label>IP do PS4<input id="ajIP" placeholder="192.168.0.100"></label><label style="max-width:120px">Porta<input id="ajPorta" type="number" placeholder="8080"></label></div>
+          <label style="display:block;margin-top:8px">Modelo<input id="ajModelo" list="ajModelos" placeholder="Qwen3.5-9B"><datalist id="ajModelos"></datalist></label>
+          <div class="linha" style="margin-top:8px"><button id="ajSalvarIA">Salvar e testar</button></div>
+          <p class="small">Endereço completo usado: <span id="ajUrlFull"></span></p>
+        </details>
+      </div>
+
+      <div class="card"><h3>⏱ Tempo</h3>
+        <label class="cfg"><span>Velocidade do relógio da Ana</span><select class="selVel"></select></label>
+        <label class="cfg"><span>O tempo para enquanto a Ana pensa na resposta</span><input type="checkbox" id="cfgPausaResp"></label>
+        <label class="cfg"><span>O tempo passa com o app fechado</span><input type="checkbox" id="cfgTempoFechado"></label>
+        <p class="small">Para pular para um momento (manhã, noite…) use a aba 🕒 Rotina, ou toque no relógio lá em cima.</p>
+      </div>
+
+      <div class="card"><h3>💬 Respostas da Ana</h3>
+        <label class="cfg"><span>Tamanho das respostas</span><select id="cfgTokens"><option value="250">Curtas</option><option value="500">Normais</option><option value="900">Longas</option></select></label>
+        <label class="cfg"><span>Criatividade <b id="cfgTempV"></b></span><input type="range" id="cfgTemp" min="0.3" max="1.2" step="0.05"></label>
+        <label class="cfg"><span>Esperar a IA por até</span><select id="cfgTimeout"><option value="60">1 minuto</option><option value="180">3 minutos</option><option value="300">5 minutos</option></select></label>
+        <label class="cfg"><span>A Ana aprende sozinha (memórias e sentimentos depois de cada conversa)</span><input type="checkbox" id="cfgAnalise"></label>
+        <p class="small">Criatividade mais baixa (0.5 a 0.7) faz a Ana inventar menos. Respostas longas deixam a IA do PS4 mais lenta.</p>
+      </div>
+
+      <div class="card"><h3>🏠 Casa e aparência</h3>
+        <label class="cfg"><span>Layout da casa</span><select id="cfgLayout"><option value="auto">Automático</option><option value="normal">Normal</option><option value="full">Tela cheia</option><option value="pc">PC (lado a lado)</option></select></label>
+        <label class="cfg"><span>Velocidade do texto</span><select id="cfgVel"><option value="rapida">Rápida</option><option value="normal">Normal</option><option value="lenta">Lenta</option><option value="instantanea">Instantânea</option></select></label>
+        <label class="cfg"><span>Tamanho da letra</span><select id="cfgFonte"><option value="p">Pequena</option><option value="m">Média</option><option value="g">Grande</option></select></label>
+        <label class="cfg"><span>A Ana manda convites sozinha</span><input type="checkbox" id="cfgConvites"></label>
+        <label class="cfg"><span>Ela manda mensagem primeiro (bom dia, saudade, novidades do dia)</span><input type="checkbox" id="cfgIniciativa"></label>
+        <label class="cfg"><span>Respostas realistas (dormindo ou em aula, ela responde depois)</span><input type="checkbox" id="cfgRealista"></label>
+        <label class="cfg"><span>🔔 Notificações quando ela mandar mensagem</span><input type="checkbox" id="cfgNotif"></label>
+        <label class="cfg"><span>🔊 Sons (aviso de mensagem e chuva)</span><input type="checkbox" id="cfgSons"></label>
+        <label class="cfg"><span>🎵 Música calma de fundo na casa</span><input type="checkbox" id="cfgMusica"></label>
+      </div>
+
+      <div class="card"><h3>🔑 Segurança</h3>
+        <p class="small">Usuário: <b id="sgUsuarioAtual"></b>. A senha protege o app e os dados ficam criptografados com ela. A senha nunca é guardada.</p>
+        <details><summary>Trocar a senha</summary>
+          <input id="cfS0" type="password" placeholder="Senha atual" autocomplete="current-password" style="margin-top:8px">
+          <input id="cfS1" type="password" placeholder="Senha nova (mín. 6)" autocomplete="new-password" style="margin-top:8px">
+          <input id="cfS2" type="password" placeholder="Repita a senha nova" autocomplete="new-password" style="margin-top:8px">
+          <div class="linha" style="margin-top:8px"><button class="principal" id="cfTrocarSenha">Trocar senha</button></div></details>
+        <details><summary>Trocar o usuário</summary>
+          <input id="cfU" placeholder="Usuário novo" style="margin-top:8px"><input id="cfUS" type="password" placeholder="Sua senha" style="margin-top:8px">
+          <div class="linha" style="margin-top:8px"><button id="cfTrocarUser">Trocar usuário</button></div></details>
+        <details><summary>Chave de recuperação (para quando esquecer a senha)</summary>
+          <p class="small">Para ver ou gerar outra, confirme sua senha. Gerar outra faz a antiga parar de funcionar.</p>
+          <input id="cfRS" type="password" placeholder="Sua senha" style="margin-top:4px">
+          <div class="chave-grande oculto" id="ajChave"></div>
+          <div class="linha" style="margin-top:8px"><button id="ajMostrar">Ver a chave</button><button id="ajGerar">Gerar nova chave</button></div></details>
+        <label class="cfg" style="margin-top:8px"><span>Trancar sozinha quando ficar sem uso</span><select id="cfgTranca"><option value="0">Nunca</option><option value="5">5 minutos</option><option value="15">15 minutos</option><option value="30">30 minutos</option></select></label>
+        <div class="linha" style="margin-top:8px"><button id="ajTrancar">🔒 Trancar agora</button></div>
+      </div>
+
+      <div class="card"><h3>📡 Sincronizar pela rede (PC ⇄ celular)</h3>
+        <p class="small">Com o PC e o celular no mesmo Wi-Fi, a Ana passa de um para o outro sozinha: o celular acha o PC, traz o que é mais novo e leva o que você fez nele quando sai do app. Tudo vai criptografado com o seu usuário e senha. Antes de substituir, fica uma cópia para desfazer.</p>
+        <label class="cfg"><span>Sincronizar sozinho</span><input type="checkbox" id="cfgSync"></label>
+        <p class="small" id="syEstado"></p>
+        <div class="linha" id="syBotoes"><button id="syAgora">📡 Sincronizar agora</button><button id="syDesfazer">↩ Desfazer a última</button></div>
+        <div class="linha oculto" id="syConflito"><button id="syTrazer">⬇ Ficar com a Ana do PC</button><button id="syLevar">⬆ Ficar com a Ana deste aparelho</button></div>
+        <div class="oculto" id="sySenha" style="margin-top:8px"><p class="small">A senha da Ana no PC é diferente. Digite o usuário e a senha <b>do PC</b> (fica guardado criptografado aqui):</p>
+          <input id="syU" placeholder="Usuário do PC"><input id="syS" type="password" placeholder="Senha do PC" style="margin-top:6px">
+          <div class="linha" style="margin-top:6px"><button class="principal" id="sySalvar">Salvar e sincronizar</button></div></div>
+      </div>
+
+      <div class="card"><h3>💾 Backup</h3>
+        <p class="small">Exporta conversas, memórias, diário, sonhos e o estado da Ana num arquivo .json (sem a chave de acesso). Guarde em lugar seguro: o arquivo não é criptografado.</p>
+        <div class="linha"><button id="ajExportar">Exportar backup</button><button id="ajImportar">Importar backup…</button></div>
+        <p class="small">Importar aceita backups deste app e também o <b>backup_ana.json</b> da Ana antiga do Termux. Importar <b>substitui</b> tudo o que está aqui.</p>
+        <input type="file" id="ajArquivo" accept=".json,application/json" class="oculto">
+      </div>
+
+      <div class="card"><h3>🖼 Galeria (demonstração)</h3>
+        <p class="small">Veja todas as roupas, poses, rostos e cenários da Ana. Clique num item para ver grande; dá para combinar roupa ou pose com qualquer cenário.</p>
+        <button class="principal" id="glAbrir">Abrir a galeria</button>
+      </div>
+
+      <div class="card"><h3>🧪 Modo de teste</h3>
+        <label class="cfg"><span>Mostrar o painel de teste (mexer em afinidade, energia e roupa na mão)</span><input type="checkbox" id="ajTeste"></label>
+        <div id="painelTeste" class="oculto">
+          <div class="ctl"><span>Afinidade</span><input type="range" id="sAff" min="0" max="100"><b id="vAff"></b></div>
+          <div class="ctl"><span>Confiança</span><input type="range" id="sTrust" min="0" max="100"><b id="vTrust"></b></div>
+          <div class="ctl"><span>Energia</span><input type="range" id="sEn" min="0" max="100"><b id="vEn"></b></div>
+          <div class="ctl"><span>Situação</span><select id="sSit"><option value="auto">Automática</option><option value="frio">Frio</option><option value="evento">Evento</option></select></div>
+          <div class="ctl"><span>Roupa</span><select id="sOut"><option value="auto">Automática</option></select></div>
+          <div class="ctl"><span>Pose</span><select id="sPose"><option value="auto">Automática</option><option value="em_pe">Em pé</option></select></div>
+          <div class="linha" style="margin-top:10px"><button id="bInvite">Simular convite</button><button id="bAcordar">Acordar a Ana</button></div>
+        </div>
+      </div>
+
+      <div class="card"><h3>♻ Recomeçar com a Ana</h3>
+        <p class="small">Apaga o que você marcar e a Ana recomeça. Seu usuário, a senha, a conexão com o PS4 e as configurações continuam. <b>Não dá para desfazer</b>: se quiser, exporte um backup antes.</p>
+        <label class="cfg"><span>Conversas e resumo da conversa</span><input type="checkbox" id="rsConversas" checked></label>
+        <label class="cfg"><span>Memórias (o que ela sabe sobre você e o que você ensinou)</span><input type="checkbox" id="rsMemorias" checked></label>
+        <label class="cfg"><span>Diário, sonhos e anotações do dia</span><input type="checkbox" id="rsDiario" checked></label>
+        <label class="cfg"><span>Relação e rotina (afinidade, confiança, humor, relógio volta ao dia 1)</span><input type="checkbox" id="rsRelacao" checked></label>
+        <input id="rsSenha" type="password" placeholder="Sua senha, para confirmar" style="margin-top:8px">
+        <div class="linha" style="margin-top:8px"><button class="perigo" id="rsBotao">♻ Recomeçar</button></div>
+      </div>
+
+      <div class="card"><h3>ℹ Sobre</h3><p class="small" id="ajSobre"></p>
+        <p class="small">Criado por <b>@taichixx</b> · github.com/taichixx/ana-companheira · código aberto (licença GPL-3.0).</p>
+        <div class="linha"><button id="cfgPadrao">Restaurar configurações padrão</button></div>
+        <p class="small">Isso só volta as opções acima ao padrão. Conversas, memórias e a chave não são apagadas.</p></div>
+    </div></section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<div id="escrever" class="oculto"><div class="esc-caixa"><h3 id="escTitulo">Escrever</h3>
+  <textarea id="escTexto" rows="7" maxlength="1500" placeholder="Escreva aqui…"></textarea>
+  <div class="linha"><button class="principal" id="escOk">Entregar</button><button id="escCancelar">Cancelar</button></div></div></div>
+<div id="galeria" class="oculto">
+  <div class="gl-topo"><b>🖼 Galeria</b>
+    <div class="gl-abas"><button data-gl="roupas">👗 Roupas</button><button data-gl="poses">🛋 Poses</button><button data-gl="rostos">😊 Rostos</button><button data-gl="cenarios">🏞 Cenários</button></div>
+    <button id="glFechar">✕ Fechar</button></div>
+  <div class="gl-corpo">
+    <div class="gl-palco" id="glPalco"><img id="glSprite" alt=""><img id="glRosto" alt=""><div class="gl-nome" id="glNome"></div></div>
+    <div class="gl-lado"><div class="gl-grade" id="glGrade"></div>
+      <div class="linha gl-acoes"><button id="glUsar">Usar na casa (modo de teste)</button><button id="glAuto">Voltar ao automático</button></div></div>
+  </div>
+</div>
+<script src="js/db.js"></script>
+<script src="js/config.js"></script>
+<script src="js/ia.js"></script>
+<script src="js/mundo.js"></script>
+<script src="js/memoria.js"></script>
+<script src="js/agenda.js"></script>
+<script src="js/vida.js"></script>
+<script src="js/loja.js"></script>
+<script src="js/som.js"></script>
+<script src="js/notif.js"></script>
+<script src="js/sync.js"></script>
+<script src="js/seguranca.js"></script>
+<script src="js/cenarios.js"></script>
+<script src="js/casa.js"></script>
+<script src="js/telas.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

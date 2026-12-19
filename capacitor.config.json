@@ -1,0 +1,21 @@
+{
+  "appId": "com.ana.companheira",
+  "appName": "Ana",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": false
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_ana",
+      "iconColor": "#9B6BFF"
+    }
+  }
+}
