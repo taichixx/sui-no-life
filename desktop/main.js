@@ -1,4 +1,4 @@
-// Xodozinho no PC (Electron). Não usa navegador nem internet:
+// Sui no Life no PC (Electron). Não usa navegador nem internet:
 // abre os arquivos locais de www/ e só fala com a IA da rede de casa ou do próprio PC.
 const { app, BrowserWindow, ipcMain, shell, Menu, Notification } = require('electron');
 const path = require('path');
@@ -6,12 +6,14 @@ const http = require('http');
 const os = require('os');
 
 const fs = require('fs');
-app.setName('Xodozinho');
-// Quem já usava as versões antigas (chamadas "Ana") continua com os mesmos dados.
+app.setName('Sui no Life');
+// Quem já usava as versões antigas (chamadas "Ana" ou "Xodozinho") continua com os mesmos dados.
 // (Só quando a pasta é a padrão: se outra pasta já foi escolhida, ela é respeitada.)
-{
-  const antiga = path.join(app.getPath('appData'), 'Ana');
-  if (app.getPath('userData') === path.join(app.getPath('appData'), 'Xodozinho') && fs.existsSync(antiga)) app.setPath('userData', antiga);
+if (app.getPath('userData') === path.join(app.getPath('appData'), 'Sui no Life')) {
+  for (const nome of ['Ana', 'Xodozinho']) {
+    const antiga = path.join(app.getPath('appData'), nome);
+    if (fs.existsSync(path.join(antiga, 'IndexedDB'))) { app.setPath('userData', antiga); break; }
+  }
 }
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 
@@ -19,7 +21,7 @@ let win;
 function criarJanela() {
   win = new BrowserWindow({
     width: 1280, height: 800, minWidth: 380, minHeight: 560,
-    title: 'Xodozinho', backgroundColor: '#100d18',
+    title: 'Sui no Life', backgroundColor: '#100d18',
     icon: path.join(__dirname, '..', 'www', 'img', 'icone.png'),
     autoHideMenuBar: true,
     webPreferences: {
@@ -68,7 +70,7 @@ ipcMain.handle('ana:stream', async (e, id, req) => {
 const avisos = new Set();
 ipcMain.handle('ana:notificar', (_e, { titulo, texto } = {}) => {
   if (!Notification.isSupported()) return false;
-  const n = new Notification({ title: String(titulo || 'Xodozinho'), body: String(texto || ''), icon: path.join(__dirname, '..', 'www', 'img', 'icone.png'), timeoutType: 'never', urgency: 'normal' });
+  const n = new Notification({ title: String(titulo || 'Sui no Life'), body: String(texto || ''), icon: path.join(__dirname, '..', 'www', 'img', 'icone.png'), timeoutType: 'never', urgency: 'normal' });
   avisos.add(n);
   n.on('click', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); win.webContents.send('ana:abrir-conversa'); } avisos.delete(n); });
   n.on('close', () => avisos.delete(n));

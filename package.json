@@ -1,14 +1,14 @@
 {
-  "name": "xodozinho",
-  "productName": "Xodozinho",
-  "version": "1.8.4",
-  "description": "Xodozinho: companheira virtual (casa + conversa), funciona sem internet",
+  "name": "sui-no-life",
+  "productName": "Sui no Life",
+  "version": "1.8.5",
+  "description": "Sui no Life: companheira virtual (casa + conversa), funciona sem internet",
   "main": "desktop/main.js",
   "private": true,
   "scripts": {
     "start": "electron .",
-    "empacotar": "electron-packager . Xodozinho --platform=linux --arch=x64 --out=dist-novo --overwrite --icon=www/img/icone.png --ignore=^/dist --ignore=^/android --ignore=^/LEIA-ME.txt --ignore=^/recursos --ignore=^/.git --ignore=^/node_modules/@capacitor && mkdir -p dist && (test -d dist/Xodozinho-linux-x64 && mv dist/Xodozinho-linux-x64 dist/antigo || true) && mv dist-novo/Xodozinho-linux-x64 dist/ && rmdir dist-novo && rm -rf dist/antigo",
-    "apk": "npx cap sync android && cd android && JAVA_HOME=$(ls -d ~/Android/jdk-21*) ANDROID_HOME=$HOME/Android/sdk ./gradlew assembleRelease --no-daemon -q && cp app/build/outputs/apk/release/app-release.apk ~/Downloads/Xodozinho-$npm_package_version.apk"
+    "empacotar": "electron-packager . sui-no-life --platform=linux --arch=x64 --out=dist-novo --overwrite --icon=www/img/icone.png --ignore=^/dist --ignore=^/android --ignore=^/LEIA-ME.txt --ignore=^/recursos --ignore=^/.git --ignore=^/node_modules/@capacitor && mkdir -p dist && (test -d dist/sui-no-life-linux-x64 && mv dist/sui-no-life-linux-x64 dist/antigo || true) && mv dist-novo/sui-no-life-linux-x64 dist/ && rmdir dist-novo && rm -rf dist/antigo",
+    "apk": "npx cap sync android && cd android && JAVA_HOME=$(ls -d ~/Android/jdk-21*) ANDROID_HOME=$HOME/Android/sdk ./gradlew assembleRelease --no-daemon -q && cp app/build/outputs/apk/release/app-release.apk ~/Downloads/Sui-no-Life-$npm_package_version.apk"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.6.11",
@@ -20,9 +20,9 @@
   },
   "license": "GPL-3.0-only",
   "author": "taichixx (https://github.com/taichixx)",
-  "homepage": "https://github.com/taichixx/xodozinho",
+  "homepage": "https://github.com/taichixx/sui-no-life",
   "repository": {
     "type": "git",
-    "url": "https://github.com/taichixx/xodozinho.git"
+    "url": "https://github.com/taichixx/sui-no-life.git"
   }
 }

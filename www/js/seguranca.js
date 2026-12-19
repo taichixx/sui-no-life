@@ -21,7 +21,7 @@ const SEG = (() => {
   const normUsuario = s => String(s || '').trim().toLowerCase();
   let chaveDados = null;
   /* Título das telas de entrada: o nome do app até escolher o perfil; depois, o nome dela. */
-  let tituloTela = 'Xodozinho';
+  let tituloTela = 'Sui no Life';
   const cab = () => `<h1>✦ ${String(tituloTela).toUpperCase().replace(/[&<>"']/g, '')}</h1>`;
 
   /* ---------- criptografia ---------- */
@@ -132,8 +132,9 @@ const SEG = (() => {
         <form id="sgForm"><input id="sgUser" autocomplete="username" placeholder="Usuário">
         ${campoSenha('sgS1', 'Senha', 'current-password')}
         <button class="principal" type="submit" id="sgBtn">Entrar</button></form><p class="erro" id="sgErro"></p>
-        <p><a href="#" id="sgEsqueci">Esqueci a senha</a>${!jaDentro && lerPerfis().length > 1 ? ' · <a href="#" id="sgOutroPerfil">Outro perfil</a>' : ''}</p>`);
-      if ($('sgOutroPerfil')) $('sgOutroPerfil').onclick = e => { e.preventDefault(); location.reload(); };
+        <p><a href="#" id="sgEsqueci">Esqueci a senha</a></p>
+        <button type="button" id="sgOutroPerfil" style="margin-top:4px">← Voltar aos perfis</button>`);
+      if ($('sgOutroPerfil')) $('sgOutroPerfil').onclick = () => location.reload();
       ligarOlhos();
       $('sgUser').value = auth.usuario; setTimeout(() => $('sgS1').focus(), 50);
       $('sgEsqueci').onclick = e => { e.preventDefault(); telaRecuperar(auth).then(pronto); };
