@@ -31,13 +31,13 @@ const NOTIF = (() => {
     if (!ligadas() || !longe()) return;
     try {
       if (nativo()) {
-        await plugin().schedule({ notifications: [{ id: 900000 + (proxId++ % 90000), title: 'Ana 💜', body: curto(txt), smallIcon: 'ic_stat_ana', iconColor: '#9B6BFF' }] });
+        await plugin().schedule({ notifications: [{ id: 900000 + (proxId++ % 90000), title: NOME.atual() + ' 💜', body: NOME.aplicar(curto(txt)), smallIcon: 'ic_stat_ana', iconColor: '#9B6BFF' }] });
       } else if (window.anaNativo?.notificar) {
-        window.anaNativo.notificar({ titulo: 'Ana 💜', texto: curto(txt) });
+        window.anaNativo.notificar({ titulo: NOME.atual() + ' 💜', texto: NOME.aplicar(curto(txt)) });
       } else if ('Notification' in window) {
         if (Notification.permission === 'default') await Notification.requestPermission();
         if (Notification.permission !== 'granted') return;
-        const n = new Notification('Ana 💜', { body: curto(txt), icon: 'img/icone.png' });
+        const n = new Notification('Ana 💜', { body: NOME.aplicar(curto(txt)), icon: 'img/icone.png' });
         n.onclick = () => { window.anaNativo?.focar?.(); window.focus(); TELAS.irPara('conversa'); n.close(); };
       }
     } catch (e) { console.warn('Notificação falhou:', e); }
@@ -77,7 +77,7 @@ const NOTIF = (() => {
     try {
       await cancelarAgendadas();
       const lista = await planejar(); if (!lista.length) return;
-      await plugin().schedule({ notifications: lista.map(n => ({ id: n.id, title: 'Ana 💜', body: curto(n.texto), schedule: { at: new Date(n.ts * 1000), allowWhileIdle: true }, smallIcon: 'ic_stat_ana', iconColor: '#9B6BFF' })) });
+      await plugin().schedule({ notifications: lista.map(n => ({ id: n.id, title: NOME.atual() + ' 💜', body: NOME.aplicar(curto(n.texto)), schedule: { at: new Date(n.ts * 1000), allowWhileIdle: true }, smallIcon: 'ic_stat_ana', iconColor: '#9B6BFF' })) });
       await DB.setKv('notif_agendadas', lista);
     } catch (e) { console.warn('Agendar notificações falhou:', e); }
   }

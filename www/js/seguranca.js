@@ -86,19 +86,22 @@ const SEG = (() => {
   }
 
   /** Primeira vez (ou migração da versão com chave de acesso): criar usuário e senha. */
-  function telaCriar() {
+  function telaCriar(podeVoltar) {
     return new Promise(pronto => {
       mostrar(`<h1>✦ ANA</h1><p><b>Crie seu usuário e senha.</b> Eles protegem a Ana: sem a senha, ninguém abre o app nem lê as conversas.</p>
         <form id="sgForm"><input id="sgUser" autocomplete="username" placeholder="Usuário" maxlength="40">
         ${campoSenha('sgS1', 'Senha (mín. 6 caracteres)', 'new-password')}<div class="small" id="sgForca"></div>
         ${campoSenha('sgS2', 'Repita a senha', 'new-password')}
-        <button class="principal" type="submit" id="sgBtn">Criar e entrar</button></form><p class="erro" id="sgErro"></p>`);
+        <button class="principal" type="submit" id="sgBtn">Criar e entrar</button></form><p class="erro" id="sgErro"></p>
+        ${podeVoltar ? '<p><a href="#" id="sgVoltarPerfis">← Voltar aos perfis</a></p>' : ''}`);
       ligarOlhos(); setTimeout(() => $('sgUser').focus(), 50);
+      if (podeVoltar) $('sgVoltarPerfis').onclick = e => { e.preventDefault(); location.reload(); };
       $('sgS1').oninput = e => { $('sgForca').textContent = e.target.value ? 'Força: ' + forca(e.target.value) : ''; };
       $('sgForm').onsubmit = async e => {
         e.preventDefault();
         const u = $('sgUser').value.trim(), s1 = $('sgS1').value, s2 = $('sgS2').value;
         if (!u) return void ($('sgErro').textContent = 'Escolha um nome de usuário.');
+        if (usuarioEmUso(u)) return void ($('sgErro').textContent = 'Já existe um perfil com esse usuário neste aparelho. Escolha outro nome (ou volte e entre nele).');
         const erro = validarNova(s1, s2); if (erro) return void ($('sgErro').textContent = erro);
         ocupado($('sgBtn'), true, 'Protegendo…');
         try { pronto(await criarConta(u, s1)); } catch (err) { $('sgErro').textContent = 'Erro: ' + err.message; ocupado($('sgBtn'), false, 'Criar e entrar'); }
@@ -126,7 +129,8 @@ const SEG = (() => {
         <form id="sgForm"><input id="sgUser" autocomplete="username" placeholder="Usuário">
         ${campoSenha('sgS1', 'Senha', 'current-password')}
         <button class="principal" type="submit" id="sgBtn">Entrar</button></form><p class="erro" id="sgErro"></p>
-        <p><a href="#" id="sgEsqueci">Esqueci a senha</a></p>`);
+        <p><a href="#" id="sgEsqueci">Esqueci a senha</a>${!jaDentro && lerPerfis().length > 1 ? ' · <a href="#" id="sgOutroPerfil">Outro perfil</a>' : ''}</p>`);
+      if ($('sgOutroPerfil')) $('sgOutroPerfil').onclick = e => { e.preventDefault(); location.reload(); };
       ligarOlhos();
       $('sgUser').value = auth.usuario; setTimeout(() => $('sgS1').focus(), 50);
       $('sgEsqueci').onclick = e => { e.preventDefault(); telaRecuperar(auth).then(pronto); };
@@ -187,17 +191,89 @@ const SEG = (() => {
         <p><a href="#" id="sgVoltar">← Voltar</a></p>`);
       $('sgConf').oninput = e => { $('sgApagar').disabled = e.target.value.trim().toUpperCase() !== 'APAGAR TUDO'; };
       $('sgVoltar').onclick = e => { e.preventDefault(); telaRecuperar(auth).then(pronto); };
-      $('sgApagar').onclick = async () => { await DB.apagarTudo(); location.reload(); };
+      $('sgApagar').onclick = async () => { const db = DB.nomeBanco(); await DB.apagarTudo(); removerPerfil(db); location.reload(); };
+    });
+  }
+
+  /* ---------- perfis ----------
+     Lista guardada no aparelho (só o usuário e o nome da companheira de cada perfil; nada secreto).
+     Cada perfil tem o seu próprio banco de dados, criptografado com a sua própria senha. */
+  const CHAVE_PERFIS = 'ana_perfis';
+  const lerPerfis = () => { try { return JSON.parse(localStorage.getItem(CHAVE_PERFIS)) || []; } catch { return []; } };
+  const gravarPerfis = l => localStorage.setItem(CHAVE_PERFIS, JSON.stringify(l));
+  function registrarPerfil(db, dados) {
+    const l = lerPerfis(), i = l.findIndex(p => p.db === db), p = { ...(l[i] || { db, criado: Date.now() }), ...dados, usado: Date.now() };
+    if (i >= 0) l[i] = p; else l.push(p); gravarPerfis(l);
+  }
+  /** Outro perfil deste aparelho já usa esse usuário? */
+  const usuarioEmUso = u => lerPerfis().some(p => p.db !== DB.nomeBanco() && normUsuario(p.usuario) === normUsuario(u));
+  function removerPerfil(db) { gravarPerfis(lerPerfis().filter(p => p.db !== db)); }
+  /** Versão antiga (um perfil só): acha os bancos que já existem e coloca na lista. */
+  async function migrarPerfis() {
+    if (lerPerfis().length || !indexedDB.databases) return;
+    for (const { name } of await indexedDB.databases()) {
+      if (name !== 'ana' && !String(name).startsWith('ana_p_')) continue;
+      const d = await new Promise(ok => { const r = indexedDB.open(name); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); });
+      if (!d) continue;
+      try {
+        if (d.objectStoreNames.contains('kv')) {
+          const ler = k => new Promise(ok => { const r = d.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); });
+          const auth = await ler('auth');
+          if (auth?.usuario) registrarPerfil(name, { usuario: auth.usuario, nome: (await ler('nome_companheira')) || 'Ana' });
+        }
+      } finally { d.close(); }
+    }
+  }
+  const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  /** Tela "Quem vai entrar?". Devolve o nome do banco do perfil escolhido (ou de um novo). */
+  async function escolherPerfil() {
+    await migrarPerfis();
+    const l = lerPerfis().sort((a, b) => (b.usado || 0) - (a.usado || 0));
+    if (!l.length) return { db: 'ana', novo: true };
+    return new Promise(pronto => {
+      mostrar(`<h1>✦ ANA</h1><p>Quem vai entrar?</p><div class="perfis" id="sgPerfis"></div>
+        <button id="sgNovoPerfil" style="margin-top:10px">➕ Novo perfil</button>`);
+      for (const p of l) {
+        const b = document.createElement('button'); b.className = 'perfil';
+        b.innerHTML = `<span class="av">${esc((p.nome || 'A').charAt(0))}</span><span><b>${esc(p.usuario)}</b><br><small>💜 ${esc(p.nome || 'Ana')}</small></span>`;
+        b.onclick = () => pronto({ db: p.db, novo: false }); $('sgPerfis').append(b);
+      }
+      $('sgNovoPerfil').onclick = () => {
+        const usados = new Set(l.map(p => p.db)); let db;
+        do db = 'ana_p_' + Math.random().toString(36).slice(2, 8); while (usados.has(db));
+        pronto({ db: usados.has('ana') ? db : 'ana', novo: true, voltar: true });
+      };
+    });
+  }
+  /** Depois de criar o perfil: o nome da companheira (dá para mudar depois em Configurações). */
+  function telaNome() {
+    return new Promise(pronto => {
+      mostrar(`<h1>✦ ANA</h1><p><b>Como ela vai se chamar?</b></p>
+        <p class="small">É o nome da sua companheira virtual. Você pode trocar depois em ⚙ Configurações.</p>
+        <form id="sgForm"><input id="sgNome" maxlength="20" value="Ana" autocomplete="off">
+        <button class="principal" type="submit" id="sgBtn">Continuar</button></form><p class="erro" id="sgErro"></p>`);
+      setTimeout(() => { $('sgNome').focus(); $('sgNome').select(); }, 50);
+      $('sgForm').onsubmit = async e => {
+        e.preventDefault();
+        try { const n = NOME.validar($('sgNome').value); await DB.setKv('nome_companheira', n); NOME.definir(n); pronto(n); }
+        catch (err) { $('sgErro').textContent = err.message; }
+      };
     });
   }
 
   /* ---------- API ---------- */
-  /** Ao abrir o app: entra (ou cria a conta). Ao terminar, os dados estão abertos. */
+  /** Ao abrir o app: escolhe o perfil, entra (ou cria a conta). Ao terminar, os dados estão abertos. */
   async function entrar() {
     if (!crypto?.subtle) throw new Error('Este aparelho não tem criptografia disponível.');
+    const perfil = await escolherPerfil();
+    await DB.iniciar(perfil.db);
+    NOME.definir(await DB.kv('nome_companheira', 'Ana'));
     const auth = await DB.kv('auth');
-    chaveDados = auth ? await telaEntrar(auth, false) : await telaCriar();
+    chaveDados = auth ? await telaEntrar(auth, false) : await telaCriar(perfil.voltar);
     DB.usarChave(chaveDados);
+    if (!auth) await telaNome();
+    const a2 = await DB.kv('auth');
+    registrarPerfil(DB.nomeBanco(), { usuario: a2?.usuario || '', nome: NOME.atual() });
     esconder();
   }
   /** Tranca a tela (os dados continuam na memória até destrancar). */
@@ -220,8 +296,10 @@ const SEG = (() => {
   }
   async function trocarUsuario(senha, novo) {
     if (!String(novo || '').trim()) throw new Error('Escolha um nome de usuário.');
+    if (usuarioEmUso(novo)) throw new Error('Outro perfil deste aparelho já usa esse usuário.');
     if (!(await conferirSenha(senha))) throw new Error('Senha errada.');
     const auth = await DB.kv('auth'); auth.usuario = novo.trim(); await DB.setKv('auth', auth); SYNC.definirSenha(auth.usuario, senha);
+    registrarPerfil(DB.nomeBanco(), { usuario: auth.usuario });
   }
   async function verChaveRecuperacao(senha) {
     if (await bloqueado()) throw new Error('Muitas tentativas erradas. Aguarde um pouco.');
@@ -236,8 +314,41 @@ const SEG = (() => {
   }
   async function usuario() { return (await DB.kv('auth'))?.usuario || ''; }
   async function confirmarSenha(senha) {
+    if (!senha) throw new Error('Digite a sua senha.');
     if (await bloqueado()) throw new Error('Muitas tentativas erradas. Aguarde um pouco.');
     if (!(await conferirSenha(senha))) throw new Error('Senha errada.');
   }
-  return { confirmarSenha, entrar, trancar, trocarSenha, trocarUsuario, verChaveRecuperacao, novaChaveRecuperacao, usuario };
+  /* ---------- backup em arquivo, criptografado com a senha ---------- */
+  async function chaveArquivo(senha, sal, rodadas) {
+    const base = await crypto.subtle.importKey('raw', enc.encode(senha), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: deB64(sal), iterations: rodadas }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  const gz = async (bytes, modo) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(modo === 'c' ? new CompressionStream('gzip') : new DecompressionStream('gzip'))).arrayBuffer());
+  /** Fecha o backup com a senha atual (precisa acertar a senha). */
+  async function cifrarBackup(dados, senha) {
+    await confirmarSenha(senha);
+    const sal = novoSal(), iv = crypto.getRandomValues(new Uint8Array(12));
+    const k = await chaveArquivo(senha, sal, RODADAS);
+    const c = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, await gz(enc.encode(JSON.stringify(dados)), 'c'));
+    let s = ''; const u = new Uint8Array(c); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
+    return { formato: 'ana-app-cifrado', versao: 1, criado: new Date().toISOString(), sal, rodadas: RODADAS, iv: b64(iv), c: btoa(s) };
+  }
+  const ehBackupCifrado = o => o?.formato === 'ana-app-cifrado';
+  /** Abre um backup cifrado com a senha de quem o fez. */
+  async function abrirBackup(o, senha) {
+    if (!senha) throw new Error('Digite a senha de quem fez o backup.');
+    try {
+      const k = await chaveArquivo(senha, o.sal, o.rodadas || RODADAS);
+      const p = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: deB64(o.iv) }, k, deB64(o.c));
+      return JSON.parse(new TextDecoder().decode(await gz(new Uint8Array(p), 'd')));
+    } catch { throw new Error('Senha errada para este backup.'); }
+  }
+  /** Muda o nome da companheira (Configurações). */
+  async function mudarNome(n) { n = NOME.validar(n); await DB.setKv('nome_companheira', n); NOME.definir(n); registrarPerfil(DB.nomeBanco(), { nome: n }); return n; }
+  /** Apaga o perfil atual inteiro (precisa da senha). */
+  async function apagarPerfil(senha) {
+    await confirmarSenha(senha);
+    const db = DB.nomeBanco(); await DB.apagarTudo(); removerPerfil(db); location.reload();
+  }
+  return { cifrarBackup, abrirBackup, ehBackupCifrado, mudarNome, apagarPerfil, perfis: lerPerfis, registrarPerfil, confirmarSenha, entrar, trancar, trocarSenha, trocarUsuario, verChaveRecuperacao, novaChaveRecuperacao, usuario };
 })();

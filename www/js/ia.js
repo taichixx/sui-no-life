@@ -1,5 +1,6 @@
 /* =====================================================================
-   Conexão com a IA (Garlic LLM no PS4, API compatível com OpenAI).
+   Conexão com a IA local: qualquer programa com a API da OpenAI na rede de casa
+   ou no próprio aparelho (Garlic LLM no PS4, LM Studio, Ollama, KoboldCpp, llama.cpp).
    Não usa internet: só a rede de casa. Sem IA, o app continua funcionando.
    ===================================================================== */
 'use strict';
@@ -18,10 +19,19 @@ const IA = (() => {
     if (url && !/\/v1\/chat\/completions\/?$/.test(url)) url = url.replace(/\/+$/, '').replace(/\/v1$/, '') + (/:\d+$/.test(url.replace(/\/+$/, '')) ? '' : ':8080') + '/v1/chat/completions';
     cfg.url = url || PADRAO.url; cfg.modelo = modelo;
     await DB.setKv('ia_url', cfg.url); await DB.setKv('ia_modelo', cfg.modelo);
+    const h = hostPorta(cfg.url); if (h) { const l = (await DB.kv('ia_confiaveis', [])) || []; if (!l.includes(h)) await DB.setKv('ia_confiaveis', [...l, h].slice(-20)); }
     online = null; ultimoTeste = 0;
     return { ...cfg };
   }
 
+  const hostPorta = url => { const m = String(url).match(/^https?:\/\/([^/:]+)(?::(\d+))?/i); return m ? `${m[1]}:${m[2] || 80}` : null; };
+  /** Segurança: só conecta sozinho em IA do próprio aparelho ou num endereço que você já aprovou.
+      (Numa rede compartilhada, outro aparelho poderia fingir ser uma IA para ler as conversas.) */
+  async function confiavel(ip, porta) {
+    if (ip === '127.0.0.1' || ip === 'localhost') return true;
+    const l = (await DB.kv('ia_confiaveis', [])) || [], salvo = await DB.kv('ia_url');
+    return l.includes(`${ip}:${porta}`) || (salvo && hostPorta(salvo) === `${ip}:${porta}`);
+  }
   /** HTTP: no PC passa pelo Electron (sem CORS); no celular (Capacitor) o fetch já é nativo. */
   async function http(url, method = 'GET', body = null, timeoutMs = 180000) {
     if (window.anaNativo?.http) {
@@ -81,7 +91,7 @@ const IA = (() => {
       r = await window.anaNativo.stream({ url: cfg.url, body: corpo, timeoutMs }, ler);
       if (r.erro) throw new Error(r.erro);
     } else {
-      // Celular: fetch normal do WebView (a IA do PS4 libera o acesso), lendo aos pedaços.
+      // Celular: fetch normal do WebView, lendo aos pedaços.
       const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), timeoutMs);
       try {
         const resp = await fetch(cfg.url, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
@@ -101,6 +111,12 @@ const IA = (() => {
 
   /** Devolve {ok:true, texto} ou {ok:false, erro}. Com aoParcial, a resposta chega aos pedaços. */
   async function chamar(mensagens, { maxTokens = 500, temperatura = 0.8, timeoutMs = 180000, aoParcial = null } = {}) {
+    // o nome que você escolheu (só no que o app escreve; o que VOCÊ escreveu vai do jeito que está)
+    mensagens = mensagens.map(({ _dele, ...m }) => {
+      if (_dele) return m;                                                       // mensagem antiga dele
+      const t = String(m.content), k = t.indexOf('[FIM DA SITUAÇÃO]');           // a última: o bloco é do sistema, o resto é dele
+      return { ...m, content: m.role === 'user' && k >= 0 ? NOME.aplicar(t.slice(0, k)) + t.slice(k) : NOME.aplicar(t) };
+    });
     if (aoParcial) {
       try {
         const bruto = await chamarAosPedacos({ model: cfg.modelo, messages: mensagens, temperature: temperatura, max_tokens: maxTokens, ...AMOSTRAGEM, stream: true }, timeoutMs, aoParcial);
@@ -109,7 +125,7 @@ const IA = (() => {
         return { ok: true, texto };
       } catch (e) {
         online = false; ultimoTeste = Date.now();
-        return { ok: false, erro: `Não consegui falar com a IA (${cfg.url}). Veja se o PS4 está ligado com o Garlic LLM e se o IP está certo. Detalhe: ${e.message}` };
+        return { ok: false, erro: `Não consegui falar com a IA (${cfg.url}). Confira se o programa de IA (Garlic no PS4, LM Studio, Ollama…) está aberto e na mesma rede, e se o endereço está certo em ⚙ Configurações. Detalhe: ${e.message}` };
       }
     }
     try {
@@ -122,7 +138,7 @@ const IA = (() => {
       return { ok: true, texto };
     } catch (e) {
       online = false; ultimoTeste = Date.now();
-      return { ok: false, erro: `Não consegui falar com a IA (${cfg.url}). Veja se o PS4 está ligado com o Garlic LLM e se o IP está certo. Detalhe: ${e.message}` };
+      return { ok: false, erro: `Não consegui falar com a IA (${cfg.url}). Confira se o programa de IA (Garlic no PS4, LM Studio, Ollama…) está aberto e na mesma rede, e se o endereço está certo em ⚙ Configurações. Detalhe: ${e.message}` };
     }
   }
 
@@ -138,26 +154,52 @@ const IA = (() => {
     ultimoTeste = Date.now(); modelosVistos = modelos;
     return { online, modelos, ...cfg };
   }
-  /** Procura o Garlic LLM na rede de casa (porta 8080). Devolve [{ip, porta, modelos}]. */
-  async function procurar(porta = 8080, progresso = () => {}, { pararNoPrimeiro = false, caminho = '/v1/models', aceitar = null } = {}) {
-    const redes = new Set();
-    try { for (const ip of (await window.anaNativo?.redes?.()) || []) redes.add(ip.split('.').slice(0, 3).join('.')); } catch {}
-    const m = cfg.url.match(/\/\/(\d+\.\d+\.\d+)\.(\d+)/); if (m) redes.add(m[1]);
-    // Redes mais comuns dos roteadores no Brasil.
-    for (const r of ['192.168.0', '192.168.1', '192.168.15', '192.168.100', '192.168.2', '192.168.3', '10.0.0']) redes.add(r);
-    // Ordem: primeiro o IP salvo e os vizinhos dele (o roteador costuma repetir), depois o resto.
-    const alvos = new Set();
-    if (m) { const base = +m[2]; alvos.add(`${m[1]}.${base}`); for (let d = 1; d <= 30; d++) for (const x of [base - d, base + d]) if (x >= 1 && x <= 254) alvos.add(`${m[1]}.${x}`); }
-    for (const r of redes) for (let i = 1; i <= 254; i++) alvos.add(`${r}.${i}`);
-    const lista = [...alvos], achados = []; let feitos = 0;
-    async function testar(ip) {
+  /* Programas de IA que a Ana reconhece (todos com a API da OpenAI). Porta padrão de cada um. */
+  const SERVIDORES = [
+    { porta: 8080, nome: 'Garlic LLM (PS4) / llama.cpp' },
+    { porta: 1234, nome: 'LM Studio' },
+    { porta: 11434, nome: 'Ollama' },
+    { porta: 5001, nome: 'KoboldCpp' },
+  ];
+  const PORTAS_IA = SERVIDORES.map(x => x.porta);
+  /** Nome amigável do programa encontrado. */
+  function nomeServidor(porta, dados) {
+    const dono = String(dados?.data?.[0]?.owned_by || '').toLowerCase();
+    if (dono.includes('garlic')) return 'Garlic LLM (PS4)';
+    if (dono.includes('koboldcpp')) return 'KoboldCpp';
+    if (dono.includes('llamacpp') || dono.includes('llama.cpp')) return 'llama.cpp';
+    return SERVIDORES.find(x => x.porta === +porta)?.nome || 'Servidor de IA';
+  }
+  /**
+   * Procura na rede de casa. `portas` pode ser um número ou uma lista.
+   * Ordem: o próprio aparelho → o último endereço que funcionou e os vizinhos → cada computador da rede (todas as portas).
+   * Devolve [{ip, porta, modelos, nome}] (ou {ip, porta, dados} quando `aceitar` é dado).
+   */
+  async function procurar(portas = PORTAS_IA, progresso = () => {}, { pararNoPrimeiro = false, caminho = '/v1/models', aceitar = null, redesQuais = 'todas' } = {}) {
+    portas = [].concat(portas);
+    const proprias = new Set(), redes = new Set();
+    try { for (const ip of (await window.anaNativo?.redes?.()) || []) proprias.add(ip.split('.').slice(0, 3).join('.')); } catch {}
+    const m = cfg.url.match(/\/\/(\d+\.\d+\.\d+)\.(\d+)(?::(\d+))?/); if (m) proprias.add(m[1]);
+    // 'proprias' = a rede deste aparelho e a do último endereço; 'comuns' = redes mais comuns dos roteadores no Brasil.
+    if (redesQuais !== 'comuns') for (const r of proprias) redes.add(r);
+    if (redesQuais !== 'proprias') for (const r of ['192.168.0', '192.168.1', '192.168.15', '192.168.100', '192.168.2', '192.168.3', '10.0.0']) if (redesQuais === 'todas' || !proprias.has(r)) redes.add(r);
+    const alvos = new Map(), por = (ip, porta) => alvos.set(`${ip}:${porta}`, { ip, porta });
+    if (!aceitar && redesQuais !== 'comuns') for (const p of portas) por('127.0.0.1', p);   // IA no próprio aparelho
+    if (m && redesQuais !== 'comuns') {
+      const base = +m[2], pSalva = +(m[3] || 80);
+      por(`${m[1]}.${base}`, portas.includes(pSalva) ? pSalva : portas[0]); for (const p of portas) por(`${m[1]}.${base}`, p);
+      for (let d = 1; d <= 30; d++) for (const x of [base - d, base + d]) if (x >= 1 && x <= 254) por(`${m[1]}.${x}`, portas.includes(pSalva) ? pSalva : portas[0]);
+    }
+    for (const r of redes) for (let i = 1; i <= 254; i++) for (const p of portas) por(`${r}.${i}`, p);
+    const lista = [...alvos.values()], achados = []; let feitos = 0;
+    async function testar({ ip, porta }) {
       try {
         if (pararNoPrimeiro && achados.length) return;
         const r = await http(`http://${ip}:${porta}${caminho}`, 'GET', null, 1200);
         if (r.ok) {
           const d = JSON.parse(r.texto);
           if (aceitar) { if (aceitar(d)) achados.push({ ip, porta, dados: d }); }
-          else if (Array.isArray(d.data)) achados.push({ ip, porta, modelos: d.data.map(x => x.id) });
+          else if (Array.isArray(d.data) && d.data.length) achados.push({ ip, porta, modelos: d.data.map(x => x.id), nome: nomeServidor(porta, d) });
         }
       } catch {}
       progresso(++feitos, lista.length, achados.length);
@@ -166,5 +208,11 @@ const IA = (() => {
     await Promise.all(Array.from({ length: 48 }, async () => { while (fila.length && !(pararNoPrimeiro && achados.length)) await testar(fila.shift()); }));
     return achados;
   }
-  return { http, carregar, salvar, chamar, status, procurar, config: () => ({ ...cfg }), estaOnline: () => online === true, PADRAO };
+  /** Busca em duas etapas: a sua rede inteira (acha todas) e, se nada, as redes comuns (para na primeira). */
+  async function procurarIA(progresso = () => {}) {
+    const a = await procurar(PORTAS_IA, (f, t, n) => progresso(f / t * 0.6, n), { redesQuais: 'proprias' });
+    if (a.length) return a;
+    return procurar(PORTAS_IA, (f, t, n) => progresso(0.6 + f / t * 0.4, n), { redesQuais: 'comuns', pararNoPrimeiro: true });
+  }
+  return { procurarIA, confiavel, SERVIDORES, nomeServidor, http, carregar, salvar, chamar, status, procurar, config: () => ({ ...cfg }), estaOnline: () => online === true, PADRAO };
 })();

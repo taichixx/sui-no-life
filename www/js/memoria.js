@@ -182,7 +182,7 @@ está pronta. Não narre as ações ou falas do usuário por ele; descreva só o
   async function historico() {
     const n = await DB.contar('messages');
     const inicio = Math.max(0, Math.floor((n - 12) / 10) * 10);
-    return (await DB.ultimos('messages', Math.max(0, n - inicio))).map(r => ({ role: r.role, content: r.content }));
+    return (await DB.ultimos('messages', Math.max(0, n - inicio))).map(r => ({ role: r.role, content: r.content, ...(r.role === 'user' ? { _dele: true } : {}) }));   // _dele: escrito por ele
   }
   const comSituacao = (agora, txt) => `[SITUAÇÃO AGORA, escrita pelo sistema]\n${agora}\n[FIM DA SITUAÇÃO]\n\nMensagem dele: ${txt}`;
   /** Monta as mensagens para a IA na ordem que deixa o PS4 mais rápido. */

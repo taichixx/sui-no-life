@@ -21,7 +21,7 @@
       <span class="pill" id="pClima" title="Clima">--</span>
       <span class="pill" id="pDinheiro" title="Seu dinheiro">💰 --</span>
       <span class="pill coracoes oculto" id="pAmor" title="Nível de amor (aparece com afinidade 70+)"></span>
-      <span class="pill" id="pIA" title="Conexão com a IA do PS4"><span class="ponto" id="iaPonto"></span><span id="iaTxt">IA</span></span>
+      <span class="pill" id="pIA" title="Conexão com a IA (toque para configurar)"><span class="ponto" id="iaPonto"></span><span id="iaTxt">IA</span></span>
     </div>
     <div class="rel"><b id="relNome">Conhecidos</b><div class="bar"><i id="relBar"></i></div><span id="relDica"></span></div>
   </header>
@@ -135,14 +135,23 @@
     <section class="aba oculto" id="aba-ajustes"><div class="pagina">
       <h2>⚙ Configurações</h2>
 
-      <div class="card"><h3>🎮 Conexão com o PS4</h3>
-        <p class="small">A Ana fala com o Garlic LLM do PS4 pela rede Wi-Fi de casa (sem internet). O PC ou o celular precisam estar na mesma rede que o PS4.</p>
+      <div class="card"><h3>🧠 Conexão com a IA</h3>
+        <p class="small">A Ana pensa com uma IA que roda <b>na sua casa</b>, sem internet: num PS4 (Garlic LLM), no PC (LM Studio, Ollama, KoboldCpp, llama.cpp) ou no próprio aparelho. O aparelho da Ana precisa estar no mesmo Wi-Fi que a IA. Sem IA, a Ana funciona e responde com frases prontas.</p>
         <div class="conexao" id="cxEstado"><span class="ponto" id="cxPonto"></span><span id="cxTexto">Verificando…</span></div>
-        <div class="linha" style="margin-top:8px"><button class="principal" id="cxProcurar">🔍 Procurar o PS4 na rede</button><button id="cxTestar">Testar conexão</button></div>
+        <div class="linha" style="margin-top:8px"><button class="principal" id="cxProcurar">🔍 Procurar a IA</button><button id="cxTestar">Testar conexão</button></div>
         <div class="barra-prog oculto" id="cxProg"><i></i></div>
         <div id="cxAchados"></div>
-        <details style="margin-top:10px"><summary class="small">Configurar na mão</summary>
-          <div class="linha" style="margin-top:8px"><label>IP do PS4<input id="ajIP" placeholder="192.168.0.100"></label><label style="max-width:120px">Porta<input id="ajPorta" type="number" placeholder="8080"></label></div>
+        <details style="margin-top:10px"><summary class="small">❓ Como ligar a IA (passo a passo)</summary>
+          <div class="small guia">
+            <p><b>🎮 PS4 com Garlic LLM</b>: abra o Garlic no PS4 e espere o modelo carregar. Depois toque em <b>Procurar a IA</b>.</p>
+            <p><b>💻 LM Studio (PC, mais fácil)</b>: instale o LM Studio, baixe um modelo (ex.: <i>Qwen 2.5 7B Instruct</i>), vá na aba <b>Developer</b> e ligue o servidor (<i>Start Server</i>). Para o celular achar o PC, ative <b>Serve on Local Network</b> nas configurações do servidor.</p>
+            <p><b>🦙 Ollama (PC)</b>: instale o Ollama e baixe um modelo (ex.: <code>ollama pull qwen2.5:7b</code>). Para o celular achar o PC, o Ollama precisa ser aberto com <code>OLLAMA_HOST=0.0.0.0</code>.</p>
+            <p><b>🐉 KoboldCpp / llama.cpp</b>: abra com um modelo <code>.gguf</code>; a Ana acha sozinha nas portas 5001 e 8080.</p>
+            <p>💡 Modelos de 7B a 9B que falam português funcionam bem. Modelo maior = respostas melhores, porém mais lentas. Se a busca não achar, digite o endereço abaixo (o IP aparece no programa de IA ou nas configurações de rede do aparelho).</p>
+          </div>
+        </details>
+        <details style="margin-top:6px"><summary class="small">Configurar na mão</summary>
+          <div class="linha" style="margin-top:8px"><label>IP da IA<input id="ajIP" placeholder="192.168.0.100"></label><label style="max-width:120px">Porta<input id="ajPorta" type="number" placeholder="8080"></label></div>
           <label style="display:block;margin-top:8px">Modelo<input id="ajModelo" list="ajModelos" placeholder="Qwen3.5-9B"><datalist id="ajModelos"></datalist></label>
           <div class="linha" style="margin-top:8px"><button id="ajSalvarIA">Salvar e testar</button></div>
           <p class="small">Endereço completo usado: <span id="ajUrlFull"></span></p>
@@ -161,7 +170,7 @@
         <label class="cfg"><span>Criatividade <b id="cfgTempV"></b></span><input type="range" id="cfgTemp" min="0.3" max="1.2" step="0.05"></label>
         <label class="cfg"><span>Esperar a IA por até</span><select id="cfgTimeout"><option value="60">1 minuto</option><option value="180">3 minutos</option><option value="300">5 minutos</option></select></label>
         <label class="cfg"><span>A Ana aprende sozinha (memórias e sentimentos depois de cada conversa)</span><input type="checkbox" id="cfgAnalise"></label>
-        <p class="small">Criatividade mais baixa (0.5 a 0.7) faz a Ana inventar menos. Respostas longas deixam a IA do PS4 mais lenta.</p>
+        <p class="small">Criatividade mais baixa (0.5 a 0.7) faz a Ana inventar menos. Respostas longas deixam a IA mais lenta.</p>
       </div>
 
       <div class="card"><h3>🏠 Casa e aparência</h3>
@@ -174,6 +183,16 @@
         <label class="cfg"><span>🔔 Notificações quando ela mandar mensagem</span><input type="checkbox" id="cfgNotif"></label>
         <label class="cfg"><span>🔊 Sons (aviso de mensagem e chuva)</span><input type="checkbox" id="cfgSons"></label>
         <label class="cfg"><span>🎵 Música calma de fundo na casa</span><input type="checkbox" id="cfgMusica"></label>
+      </div>
+
+      <div class="card"><h3>👥 Perfil e companheira</h3>
+        <p class="small">Cada perfil tem a sua própria senha e a sua própria companheira (conversas, memórias e progresso separados).</p>
+        <div class="linha"><label>Nome da companheira<input id="pfNome" maxlength="20" autocomplete="off"></label><button id="pfSalvarNome">Salvar nome</button></div>
+        <div class="linha" style="margin-top:8px"><button id="pfTrocar">👥 Trocar de perfil</button></div>
+        <details style="margin-top:8px"><summary class="small">Apagar este perfil</summary>
+          <p class="small">Apaga <b>tudo</b> deste perfil neste aparelho (conversas, memórias, progresso). Os outros perfis continuam. Não dá para desfazer.</p>
+          <input id="pfSenha" type="password" placeholder="Sua senha" autocomplete="current-password"><input id="pfConf" placeholder="Digite APAGAR" autocomplete="off" style="margin-top:6px">
+          <div class="linha" style="margin-top:6px"><button class="perigo" id="pfApagar">Apagar este perfil</button></div></details>
       </div>
 
       <div class="card"><h3>🔑 Segurança</h3>
@@ -207,7 +226,8 @@
       </div>
 
       <div class="card"><h3>💾 Backup</h3>
-        <p class="small">Exporta conversas, memórias, diário, sonhos e o estado da Ana num arquivo .json (sem a chave de acesso). Guarde em lugar seguro: o arquivo não é criptografado.</p>
+        <p class="small">Exporta conversas, memórias, diário, sonhos e o estado da Ana num arquivo, <b>criptografado com a sua senha</b>: sem ela, ninguém lê o arquivo. Para importar um backup, digite a senha de quem o fez.</p>
+        <input id="bkSenha" type="password" placeholder="Sua senha" autocomplete="current-password" style="margin-bottom:6px">
         <div class="linha"><button id="ajExportar">Exportar backup</button><button id="ajImportar">Importar backup…</button></div>
         <p class="small">Importar aceita backups deste app e também o <b>backup_ana.json</b> da Ana antiga do Termux. Importar <b>substitui</b> tudo o que está aqui.</p>
         <input type="file" id="ajArquivo" accept=".json,application/json" class="oculto">
@@ -232,7 +252,7 @@
       </div>
 
       <div class="card"><h3>♻ Recomeçar com a Ana</h3>
-        <p class="small">Apaga o que você marcar e a Ana recomeça. Seu usuário, a senha, a conexão com o PS4 e as configurações continuam. <b>Não dá para desfazer</b>: se quiser, exporte um backup antes.</p>
+        <p class="small">Apaga o que você marcar e a Ana recomeça. Seu usuário, a senha, a conexão com a IA e as configurações continuam. <b>Não dá para desfazer</b>: se quiser, exporte um backup antes.</p>
         <label class="cfg"><span>Conversas e resumo da conversa</span><input type="checkbox" id="rsConversas" checked></label>
         <label class="cfg"><span>Memórias (o que ela sabe sobre você e o que você ensinou)</span><input type="checkbox" id="rsMemorias" checked></label>
         <label class="cfg"><span>Diário, sonhos e anotações do dia</span><input type="checkbox" id="rsDiario" checked></label>
@@ -263,6 +283,7 @@
       <div class="linha gl-acoes"><button id="glUsar">Usar na casa (modo de teste)</button><button id="glAuto">Voltar ao automático</button></div></div>
   </div>
 </div>
+<script src="js/nome.js"></script>
 <script src="js/db.js"></script>
 <script src="js/config.js"></script>
 <script src="js/ia.js"></script>

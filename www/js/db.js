@@ -6,7 +6,8 @@
    ===================================================================== */
 'use strict';
 const DB = (() => {
-  const NOME = 'ana', VERSAO = 2;
+  const VERSAO = 2;
+  let NOME = 'ana';            // cada perfil tem o seu banco ('ana' = o primeiro; 'ana_p_xxxx' = os outros)
   const TABELAS = ['messages', 'memories', 'diary', 'dreams', 'activity_log', 'events', 'agenda'];
   const SEGREDO = new Set(['content']);          // campos criptografados
   let conn = null, chave = null;
@@ -47,7 +48,8 @@ const DB = (() => {
   async function abrirReg(obj) { if (!obj) return obj; const o = { ...obj }; for (const f of SEGREDO) if (f in o) o[f] = await decifrar(o[f]); return o; }
 
   /* ---------- API ---------- */
-  async function iniciar() {
+  async function iniciar(nomeBanco) {
+    if (nomeBanco && !conn) NOME = nomeBanco;
     if (!conn) {
       conn = await abrir();
       try { await navigator.storage?.persist?.(); } catch {}   // pede para o sistema não apagar os dados
@@ -167,5 +169,5 @@ const DB = (() => {
     if (diario) { await limpar('diary'); await limpar('dreams'); await limpar('events'); }
     if (relacao) { await limpar('activity_log'); await limpar('agenda'); for (const k of ['state', 'relogio', 'world_start', 'shy_until_min', 'last_hostile_min', 'casa_first', 'loja', 'namorando', 'vida', 'notas', 'iniciativa', 'bilhete', 'pendente', 'celular_novo', 'conheceu_di', 'perguntou_aniv']) await delKv(k); }
   }
-  return { NAO_EXPORTA, chavesKv, marcarAlterado, alterado, setAlterado, iniciar, delKv, usarChave, recomecar, chaveAntiga, recifrar, apagarTudo, add, put, get, del, todos, ultimos, contar, kv, setKv, exportar, importar, limpar, temCripto: () => !!chave, cifrarTexto: cifrar, decifrarTexto: decifrar };
+  return { nomeBanco: () => NOME, NAO_EXPORTA, chavesKv, marcarAlterado, alterado, setAlterado, iniciar, delKv, usarChave, recomecar, chaveAntiga, recifrar, apagarTudo, add, put, get, del, todos, ultimos, contar, kv, setKv, exportar, importar, limpar, temCripto: () => !!chave, cifrarTexto: cifrar, decifrarTexto: decifrar };
 })();

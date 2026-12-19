@@ -11,7 +11,7 @@
 const SYNC = (() => {
   const PORTA = 8765, V = 1;
   // Coisas de cada aparelho: não vão nem vêm na sincronização.
-  const LOCAIS = new Set(['config', 'ia_url', 'ia_modelo', 'dispositivo_id', 'sync_par', 'sync_chave_par', 'notif_agendadas', 'backup_antes_sync', 'layout', '_alterado']);
+  const LOCAIS = new Set(['config', 'ia_url', 'ia_modelo', 'ia_confiaveis', 'dispositivo_id', 'sync_par', 'sync_chave_par', 'notif_agendadas', 'backup_antes_sync', 'layout', '_alterado']);
   let avisouConflito = false, chave = null, ocupado = false, ultimoAuto = 0, estado = { txt: '', conflito: null };
   const enc = new TextEncoder(), dec = new TextDecoder();
   const b64 = buf => { let s = ''; const a = new Uint8Array(buf); for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode(...a.subarray(i, i + 0x8000)); return btoa(s); };
@@ -70,13 +70,24 @@ const SYNC = (() => {
 
   async function recarregar() { if (window.recarregarDados) await window.recarregarDados(); else location.reload(); }
 
+  /* Segurança do lado que responde: bloqueia depois de 10 senhas erradas em 10 min (por 15 min)
+     e recusa pedidos repetidos (alguém gravando e reenviando o que passou na rede). */
+  let erros = [], bloqueadoAte = 0; const vistos = new Map();
+  function errouSenha() { const t = Date.now(); erros = erros.filter(x => t - x < 600000); erros.push(t); if (erros.length >= 10) { bloqueadoAte = t + 900000; erros = []; } }
+  function jaVisto(n) {
+    const t = Date.now(); for (const [k, v] of vistos) if (t - v > 1200000) vistos.delete(k);
+    if (!n || vistos.has(n)) return true; vistos.set(n, t); return false;
+  }
+
   /* ---------- lado do PC: responde aos pedidos ---------- */
   async function atender({ metodo, caminho, corpo }) {
     if (caminho === '/ana-sync/oi') return { status: 200, corpo: { app: 'ana-sync', v: V, id: await meuId(), nome: ehPC() ? 'PC' : 'celular' } };
     if (caminho !== '/ana-sync' || metodo !== 'POST') return { status: 404, corpo: { erro: 'não existe' } };
     if (!chave || !document.getElementById('bloqueio').classList.contains('oculto')) return { status: 503, corpo: { erro: 'trancado' } };
-    let p; try { p = await abrir(chave, corpo); } catch { return { status: 403, corpo: { erro: 'senha' } }; }
+    if (Date.now() < bloqueadoAte) return { status: 429, corpo: { erro: 'bloqueado' } };
+    let p; try { p = await abrir(chave, corpo); } catch { errouSenha(); return { status: 403, corpo: { erro: 'senha' } }; }
     if (!p || Math.abs(Date.now() - p.t) > 15 * 60000) return { status: 403, corpo: { erro: 'relogio' } };
+    if (jaVisto(p.n)) return { status: 403, corpo: { erro: 'repetido' } };
     const ok = async obj => ({ status: 200, corpo: await selar(chave, obj) });
     if (p.op === 'estado') return ok({ alterado: await DB.alterado(), id: await meuId(), msgs: await DB.contar('messages') });
     if (p.op === 'baixar') return ok({ dados: await DB.exportar(), alterado: await DB.alterado() });
@@ -101,14 +112,16 @@ const SYNC = (() => {
     const meu = await meuId(), par = (await DB.kv('sync_par')) || {};
     const ok = d => d && d.app === 'ana-sync' && d.id !== meu;
     if (par.ip) { try { const r = await IA.http(`http://${par.ip}:${PORTA}/ana-sync/oi`, 'GET', null, 2000); const d = JSON.parse(r.texto); if (ok(d)) return { ip: par.ip, id: d.id }; } catch {} }
-    const achados = await IA.procurar(PORTA, () => {}, { pararNoPrimeiro: true, caminho: '/ana-sync/oi', aceitar: ok });
+    const achados = await IA.procurar([PORTA], () => {}, { pararNoPrimeiro: true, caminho: '/ana-sync/oi', aceitar: ok });
     return achados[0] ? { ip: achados[0].ip, id: achados[0].dados.id } : null;
   }
   async function pedir(ip, k, obj, ms = 120000) {
-    const r = await IA.http(`http://${ip}:${PORTA}/ana-sync`, 'POST', await selar(k, { ...obj, t: Date.now() }), ms);
+    const n = b64(crypto.getRandomValues(new Uint8Array(12)));
+    const r = await IA.http(`http://${ip}:${PORTA}/ana-sync`, 'POST', await selar(k, { ...obj, t: Date.now(), n }), ms);
     let d; try { d = JSON.parse(r.texto); } catch { throw new Error('resposta estranha do PC'); }
-    if (r.status === 403) { const e = new Error(d.erro === 'relogio' ? 'O relógio do PC e do celular estão diferentes.' : 'senha'); e.senha = d.erro === 'senha'; throw e; }
+    if (r.status === 403) { const e = new Error(d.erro === 'relogio' ? 'O relógio do PC e do celular estão diferentes.' : d.erro === 'repetido' ? 'Pedido recusado pelo PC. Tente de novo.' : 'senha'); e.senha = d.erro === 'senha'; throw e; }
     if (r.status === 503) throw new Error('A Ana do PC está trancada (entre com a senha no PC).');
+    if (r.status === 429) throw new Error('O PC bloqueou a sincronização por 15 minutos depois de várias senhas erradas.');
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return abrir(k, d);
   }

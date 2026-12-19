@@ -338,8 +338,8 @@ const TELAS = (() => {
     $('cxPonto').className = 'ponto ' + (s.online ? 'on' : 'off');
     if (s.online) {
       const certo = !s.modelos?.length || s.modelos.includes(c.modelo);
-      $('cxTexto').textContent = `Conectada ao PS4 (${ip}:${porta}) · modelo ${c.modelo}` + (certo ? '' : ` — atenção: o PS4 oferece ${s.modelos.join(', ')}`);
-    } else $('cxTexto').textContent = `Sem conexão com ${ip}:${porta}. Ligue o PS4 com o Garlic LLM e toque em "Procurar o PS4 na rede".`;
+      $('cxTexto').textContent = `Conectada: ${IA.nomeServidor(porta, { data: (s.modelos || []).map(id => ({ id })) })} em ${ip}:${porta} · modelo ${c.modelo}` + (certo ? '' : ` — atenção: esse servidor oferece ${s.modelos.join(', ')}`);
+    } else $('cxTexto').textContent = `Sem conexão com ${ip}:${porta}. Abra o seu programa de IA (Garlic no PS4, LM Studio, Ollama…) e toque em "Procurar a IA". Veja o passo a passo abaixo.`;
     const dl = $('ajModelos'); dl.innerHTML = ''; (s.modelos || []).forEach(m => dl.append(new Option(m, m)));
     $('ajIP').value = ip; $('ajPorta').value = porta; $('ajModelo').value = c.modelo; $('ajUrlFull').textContent = c.url;
     return s;
@@ -349,40 +349,50 @@ const TELAS = (() => {
     const modelo = !modelos?.length || modelos.includes(atual) ? atual : (modelos.find(m => m.toLowerCase() === atual.toLowerCase()) || modelos[0]);
     await IA.salvar(`http://${ip}:${porta}/v1/chat/completions`, modelo);
     const s = await mostrarConexao(true);
-    toast(s.online ? 'Conectada ao PS4 ✓' : 'O PS4 não respondeu');
+    toast(s.online ? 'Conectada à IA ✓' : 'A IA não respondeu');
   }
   async function carregarAjustes() {
     $('ajChave').classList.add('oculto'); $('ajMostrar').textContent = 'Ver a chave'; $('sgUsuarioAtual').textContent = await SEG.usuario();
+    $('pfNome').value = NOME.atual();
     $('cfgTokens').value = CONFIG.get('resp_tokens'); $('cfgTemp').value = CONFIG.get('temperatura'); $('cfgTempV').textContent = CONFIG.get('temperatura');
     $('cfgTimeout').value = CONFIG.get('timeout'); $('cfgAnalise').checked = CONFIG.get('analise');
     $('cfgLayout').value = CASA.layout(); $('cfgVel').value = CONFIG.get('vel_texto'); $('cfgFonte').value = CONFIG.get('fonte');
     $('cfgNotif').checked = CONFIG.get('notificacoes') !== false; $('cfgSons').checked = CONFIG.get('sons') !== false; $('cfgMusica').checked = CONFIG.get('musica') !== false; $('cfgSync').checked = CONFIG.get('sync') !== false; atualizarSync();
     $('cfgConvites').checked = CONFIG.get('convites'); $('cfgIniciativa').checked = CONFIG.get('iniciativa') !== false; $('cfgRealista').checked = CONFIG.get('resposta_realista') !== false; $('cfgPausaResp').checked = CONFIG.get('pausa_resposta') !== false; $('cfgTempoFechado').checked = CONFIG.get('tempo_fechado') !== false; $('cfgTranca').value = CONFIG.get('auto_tranca');
-    $('ajSobre').textContent = `Ana 1.8.2 · ${window.anaNativo?.plataforma === 'pc' ? 'programa do PC' : 'app'} · dados ${DB.temCripto() ? 'criptografados' : 'sem criptografia'} neste aparelho · ${await DB.contar('messages')} mensagens, ${await DB.contar('memories')} memórias.`;
+    $('ajSobre').textContent = `Ana 1.8.3 · ${window.anaNativo?.plataforma === 'pc' ? 'programa do PC' : 'app'} · dados ${DB.temCripto() ? 'criptografados' : 'sem criptografia'} neste aparelho · ${await DB.contar('messages')} mensagens, ${await DB.contar('memories')} memórias.`;
     await mostrarConexao(false);
   }
   function ligarAjustes() {
-    // conexão com o PS4
+    // conexão com a IA
     $('cxTestar').onclick = () => mostrarConexao(true);
     $('cxProcurar').onclick = async () => {
       const b = $('cxProcurar'), prog = $('cxProg'), box = $('cxAchados');
       b.disabled = true; b.textContent = 'Procurando…'; prog.classList.remove('oculto'); box.innerHTML = '';
-      const achados = await IA.procurar(+$('ajPorta').value || 8080, (f, t, n) => { prog.firstChild.style.width = Math.round(f / t * 100) + '%'; b.textContent = `Procurando… ${Math.round(f / t * 100)}%` + (n ? ` · ${n} achado(s)` : ''); }, { pararNoPrimeiro: true });
-      b.disabled = false; b.textContent = '🔍 Procurar o PS4 na rede'; prog.classList.add('oculto');
-      if (!achados.length) { box.append(el('p', 'erro', 'Não achei nenhum Garlic LLM na rede. Confira se o PS4 está ligado com o Garlic aberto e no mesmo Wi-Fi.')); return; }
-      if (achados.length === 1) { await conectar(achados[0].ip, achados[0].porta, achados[0].modelos); return; }
+      const achados = await IA.procurarIA((fr, n) => { prog.firstChild.style.width = Math.round(fr * 100) + '%'; b.textContent = `Procurando… ${Math.round(fr * 100)}%` + (n ? ` · ${n} achada(s)` : ''); });
+      b.disabled = false; b.textContent = '🔍 Procurar a IA'; prog.classList.add('oculto');
+      if (!achados.length) { box.append(el('p', 'erro', 'Não achei nenhuma IA. Confira se o programa de IA está aberto (com um modelo carregado) e no mesmo Wi-Fi. Veja o passo a passo logo abaixo.')); return; }
+      if (achados.length === 1 && await IA.confiavel(achados[0].ip, achados[0].porta)) { await conectar(achados[0].ip, achados[0].porta, achados[0].modelos); return; }
+      box.append(el('p', 'small', 'Conecte só se esse aparelho for seu (ou de alguém de confiança): as conversas vão para ele.'));
       for (const a of achados) {
-        const d = el('div', 'achado'); d.append(el('span', null, `${a.ip}:${a.porta} · ${a.modelos.join(', ')}`));
+        const d = el('div', 'achado'); d.append(el('span', null, `${a.nome} · ${a.ip}:${a.porta} · ${a.modelos.join(', ')}`));
         const bt = el('button', 'principal', 'Conectar'); bt.onclick = () => { box.innerHTML = ''; conectar(a.ip, a.porta, a.modelos); }; d.append(bt); box.append(d);
       }
     };
     $('ajSalvarIA').onclick = async () => {
       const ip = $('ajIP').value.trim().replace(/^https?:\/\//, '').replace(/[:/].*$/, '');
-      if (!/^[\w.-]+$/.test(ip)) return toast('Digite o IP do PS4, ex.: 192.168.0.100');
+      if (!/^[\w.-]+$/.test(ip)) return toast('Digite o IP da IA, ex.: 192.168.0.100 (ou 127.0.0.1 se estiver neste aparelho)');
       await IA.salvar(`http://${ip}:${+$('ajPorta').value || 8080}/v1/chat/completions`, $('ajModelo').value);
       const s = await mostrarConexao(true); toast(s.online ? 'Conectada ✓' : 'Não respondeu');
     };
     $('pIA').onclick = () => irPara('ajustes');
+    // perfil e nome
+    $('pfSalvarNome').onclick = async () => { try { const n = await SEG.mudarNome($('pfNome').value); $('pfNome').value = n; toast(`Agora ela se chama ${n} 💜`); } catch (e) { toast(e.message); } };
+    $('pfTrocar').onclick = () => { if (!MEMORIA.ocupada()) location.reload(); };
+    $('pfApagar').onclick = async () => {
+      if ($('pfConf').value.trim().toUpperCase() !== 'APAGAR') return toast('Digite APAGAR para confirmar');
+      if (!confirm('Apagar este perfil e tudo dele neste aparelho? Não dá para desfazer.')) return;
+      try { await SEG.apagarPerfil($('pfSenha').value); } catch (e) { toast(e.message); }
+    };
     // respostas
     $('cfgTokens').onchange = e => CONFIG.set('resp_tokens', +e.target.value);
     $('cfgTemp').oninput = e => { $('cfgTempV').textContent = e.target.value; CONFIG.set('temperatura', +e.target.value); };
@@ -440,8 +450,9 @@ const TELAS = (() => {
       toast('A Ana recomeçou. Recarregando…'); setTimeout(() => location.reload(), 900);
     });
     $('ajExportar').onclick = async () => {
-      const dados = await DB.exportar(), t = MUNDO.hora();
-      const blob = new Blob([JSON.stringify(dados, null, 2)], { type: 'application/json' });
+      let dados; try { dados = await SEG.cifrarBackup(await DB.exportar(), $('bkSenha').value); } catch (e) { return toast(e.message === 'Digite a sua senha.' ? 'Digite a sua senha para proteger o backup.' : e.message); }
+      $('bkSenha').value = ''; const t = MUNDO.hora();
+      const blob = new Blob([JSON.stringify(dados)], { type: 'application/json' });
       const a = el('a'); a.href = URL.createObjectURL(blob); a.download = `backup_ana_dia${t.di + 1}.json`; document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     };
@@ -449,8 +460,11 @@ const TELAS = (() => {
     $('ajArquivo').onchange = async e => {
       const f = e.target.files[0]; e.target.value = ''; if (!f) return;
       if (!confirm('Importar substitui TUDO o que está neste app (conversas, memórias, diário). Continuar?')) return;
-      try { await DB.importar(JSON.parse(await f.text())); toast('Backup importado. Recarregando…'); setTimeout(() => location.reload(), 900); }
-      catch (err) { alert('Não consegui importar: ' + err.message); }
+      try {
+        let d = JSON.parse(await f.text());
+        if (SEG.ehBackupCifrado(d)) { d = await SEG.abrirBackup(d, $('bkSenha').value); $('bkSenha').value = ''; }
+        await DB.importar(d); toast('Backup importado. Recarregando…'); setTimeout(() => location.reload(), 900);
+      } catch (err) { alert('Não consegui importar: ' + err.message); }
     };
     // modo de teste
     $('ajTeste').onchange = e => { $('painelTeste').classList.toggle('oculto', !e.target.checked); sincronizarTeste(); };
