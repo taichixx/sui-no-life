@@ -33,8 +33,43 @@ const TELAS = (() => {
   async function atualizarIA(forcar) {
     const s = await IA.status(forcar);
     $('iaPonto').className = 'ponto ' + (s.online ? 'on' : 'off');
-    $('iaTxt').textContent = s.online ? 'IA ligada' : 'sem IA';
+    $('iaTxt').textContent = !s.online ? 'sem IA' : s.onde === 'celular' ? 'IA do celular' : 'IA ligada';
     return s;
+  }
+
+  /* ---------- IA no celular ---------- */
+  async function mostrarIALocal() {
+    if (!(typeof IALOCAL !== 'undefined' && IALOCAL.disponivel())) return;
+    $('ilCard').classList.remove('oculto');
+    let i; try { i = await IALOCAL.obterInfo(); } catch (e) { $('ilAparelho').textContent = 'Não consegui ler o aparelho: ' + e.message; return; }
+    const av = IALOCAL.avaliar(i), GB = IALOCAL.GB;
+    $('ilAparelho').innerHTML = '';
+    $('ilAparelho').append(el('span', null, `Seu aparelho: ${i.aparelho} · ${GB(i.ram)} de RAM · ${GB(i.espacoLivre)} livres · `),
+      el('b', null, av.ok ? (i.i8mm ? '✓ compatível (processador rápido)' : '✓ compatível') : '✗ ' + av.motivo));
+    $('ilModo').value = (await DB.kv('ia_modo')) || 'auto';
+    const box = $('ilModelos'); box.innerHTML = '';
+    if (!av.ok) return;
+    const escolhido = (await IALOCAL.modeloAtual())?.id;
+    for (const m of IALOCAL.MODELOS) {
+      const tem = IALOCAL.baixado(m, i), parcial = i.modelos.find(x => x.arquivo === m.arquivo + '.part');
+      const d = el('div', 'il-modelo' + (av.recomendado === m.id ? ' rec' : '')), inf = el('div', 'info');
+      inf.append(el('b', null, `${m.nome} (${GB(m.tamanho)})` + (av.recomendado === m.id ? ' ⭐ recomendada para o seu aparelho' : '')), el('small', null, m.desc));
+      if (i.ram < m.ramBoa) inf.append(el('small', null, '⚠ Pode ficar lenta ou fechar neste aparelho.'));
+      if (tem) inf.append(el('small', null, escolhido === m.id ? '✓ Baixada · em uso' : '✓ Baixada'));
+      else if (parcial) inf.append(el('small', null, `Download parado em ${GB(parcial.tamanho)}.`));
+      d.append(inf);
+      const bt = (txt, fn, cls) => { const b = el('button', cls, txt); b.onclick = fn; d.append(b); };
+      if (tem) {
+        if (escolhido !== m.id) bt('Usar', async () => { await DB.setKv('ialocal_modelo', m.id); await IALOCAL.desligar(); mostrarIALocal(); toast(`Usando a ${m.nome} ✓`); });
+        bt('Apagar', async () => { if (!confirm(`Apagar a IA ${m.nome} do celular? Libera ${GB(m.tamanho)}. Dá para baixar de novo depois.`)) return; await IALOCAL.apagar(m.id); mostrarIALocal(); atualizarIA(true); }, 'perigo');
+      } else if (i.baixando) bt('Pausar', () => IALOCAL.cancelar());
+      else bt(parcial ? 'Continuar' : 'Baixar', async () => {
+        if (!confirm(`Baixar a IA ${m.nome} (${GB(m.tamanho)})?\n\nÉ EXPERIMENTAL: pode dar erro, ser lenta, esquentar o celular e é menos esperta que a IA do PS4/PC.\n\nUse Wi-Fi: são ${GB(m.tamanho)} de internet.`)) return;
+        try { await IALOCAL.baixar(m.id); await DB.setKv('ialocal_modelo', m.id); $('ilProgTxt').textContent = 'Começando o download…'; setTimeout(mostrarIALocal, 800); }
+        catch (e) { toast(e.message); }
+      }, 'principal');
+      box.append(d);
+    }
   }
 
   /* ---------- abas ---------- */
@@ -354,12 +389,13 @@ const TELAS = (() => {
   async function carregarAjustes() {
     $('ajChave').classList.add('oculto'); $('ajMostrar').textContent = 'Ver a chave'; $('sgUsuarioAtual').textContent = await SEG.usuario();
     $('pfNome').value = NOME.atual();
+    mostrarIALocal();
     $('cfgTokens').value = CONFIG.get('resp_tokens'); $('cfgTemp').value = CONFIG.get('temperatura'); $('cfgTempV').textContent = CONFIG.get('temperatura');
     $('cfgTimeout').value = CONFIG.get('timeout'); $('cfgAnalise').checked = CONFIG.get('analise');
     $('cfgLayout').value = CASA.layout(); $('cfgVel').value = CONFIG.get('vel_texto'); $('cfgFonte').value = CONFIG.get('fonte');
     $('cfgNotif').checked = CONFIG.get('notificacoes') !== false; $('cfgSons').checked = CONFIG.get('sons') !== false; $('cfgMusica').checked = CONFIG.get('musica') !== false; $('cfgSync').checked = CONFIG.get('sync') !== false; atualizarSync();
     $('cfgConvites').checked = CONFIG.get('convites'); $('cfgIniciativa').checked = CONFIG.get('iniciativa') !== false; $('cfgRealista').checked = CONFIG.get('resposta_realista') !== false; $('cfgPausaResp').checked = CONFIG.get('pausa_resposta') !== false; $('cfgTempoFechado').checked = CONFIG.get('tempo_fechado') !== false; $('cfgTranca').value = CONFIG.get('auto_tranca');
-    $('ajSobre').textContent = `Sui no Life 1.8.5 · ${window.anaNativo?.plataforma === 'pc' ? 'programa do PC' : 'app'} · dados ${DB.temCripto() ? 'criptografados' : 'sem criptografia'} neste aparelho · ${await DB.contar('messages')} mensagens, ${await DB.contar('memories')} memórias.`;
+    $('ajSobre').textContent = `Sui no Life 1.9.0 · ${window.anaNativo?.plataforma === 'pc' ? 'programa do PC' : 'app'} · dados ${DB.temCripto() ? 'criptografados' : 'sem criptografia'} neste aparelho · ${await DB.contar('messages')} mensagens, ${await DB.contar('memories')} memórias.`;
     await mostrarConexao(false);
   }
   function ligarAjustes() {
@@ -385,6 +421,36 @@ const TELAS = (() => {
       const s = await mostrarConexao(true); toast(s.online ? 'Conectada ✓' : 'Não respondeu');
     };
     $('pIA').onclick = () => irPara('ajustes');
+    // IA no celular
+    if ((typeof IALOCAL !== 'undefined' && IALOCAL.disponivel())) {
+      IALOCAL.aoProgresso(p => {
+        const m = IALOCAL.MODELOS.find(x => x.arquivo === p.arquivo), bar = $('ilProg');
+        if (p.estado === 'baixando') {
+          bar.classList.remove('oculto'); const pc = p.total ? Math.floor(p.baixado / p.total * 100) : 0; bar.firstChild.style.width = pc + '%';
+          $('ilProgTxt').textContent = `Baixando ${m?.nome || ''}: ${IALOCAL.GB(p.baixado)} de ${IALOCAL.GB(p.total)} (${pc}%)`;
+        } else {
+          bar.classList.add('oculto');
+          $('ilProgTxt').textContent = p.estado === 'pronto' ? `✓ ${m?.nome} baixada! Toque em "Testar".` : p.estado === 'pausado' ? 'Download pausado. Toque em "Baixar" para continuar de onde parou.' : `Erro no download: ${p.erro || ''}. Toque em "Baixar" para tentar de novo (continua de onde parou).`;
+          mostrarIALocal(); atualizarIA(true);
+        }
+      });
+      $('ilModo').onchange = async e => { await DB.setKv('ia_modo', e.target.value); atualizarIA(true); toast('Pronto ✓'); };
+      $('ilDesligar').onclick = async () => { await IALOCAL.desligar(); $('ilEstado').textContent = 'Motor desligado (ele liga sozinho na próxima mensagem).'; };
+      $('ilTestar').onclick = async () => {
+        const b = $('ilTestar'); b.disabled = true; const t0 = Date.now();
+        try {
+          $('ilEstado').textContent = 'Ligando o motor… (pode levar alguns segundos)';
+          await IALOCAL.ligar();
+          $('ilEstado').textContent = 'Motor ligado. Pedindo uma frase…';
+          const a = IALOCAL.alvo(), t1 = Date.now();
+          const r = await IA.http(a.url, 'POST', { model: 'local', messages: [{ role: 'user', content: 'Diga só "Oi! Estou funcionando." em português.' }], max_tokens: 30, temperature: 0.3, chat_template_kwargs: { enable_thinking: false } }, 120000, { Authorization: 'Bearer ' + a.chave });
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          const txt = (JSON.parse(r.texto)?.choices?.[0]?.message?.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+          $('ilEstado').textContent = `✓ Funcionou em ${((Date.now() - t1) / 1000).toFixed(1)} s (motor ligou em ${((t1 - t0) / 1000).toFixed(1)} s): "${txt.slice(0, 80)}"`;
+        } catch (e) { $('ilEstado').textContent = '✗ ' + e.message; }
+        finally { b.disabled = false; }
+      };
+    }
     // perfil e nome
     $('pfSalvarNome').onclick = async () => { try { const n = await SEG.mudarNome($('pfNome').value); $('pfNome').value = n; toast(`Agora ela se chama ${n} 💜`); } catch (e) { toast(e.message); } };
     $('pfTrocar').onclick = () => { if (!MEMORIA.ocupada()) location.reload(); };

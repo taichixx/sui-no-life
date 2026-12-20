@@ -3,6 +3,7 @@
 
     <application
         android:usesCleartextTraffic="true"
+        android:extractNativeLibs="true"
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:dataExtractionRules="@xml/sem_backup"

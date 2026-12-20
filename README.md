@@ -13,6 +13,7 @@ O Sui no Life é uma companheira virtual com casa, rotina, memória, diário e s
 - **Ela puxa assunto:** bom dia, fim da aula, boa noite, saudade. Quando vocês estão conversando, ela não interrompe; só sugere coisas ligadas ao assunto.
 - **Agenda e encontros:** combine passeios pela conversa ou pela aba Agenda. Ela pode aceitar ou recusar.
 - **Loja:** trabalhe para ganhar dinheiro e compre presentes, cada um com uma função.
+- **Não esquenta o celular:** em segundo plano o app para tudo; ao voltar, calcula o tempo que passou de uma vez.
 - **Notificações e sons:** aviso de mensagem, chuva e música calma (tudo gerado no próprio app).
 - **PC ⇄ celular:** no mesmo Wi-Fi, a Ana passa de um aparelho para o outro sozinha, criptografada.
 - **Privacidade:** usuário e senha; os dados ficam só no aparelho, criptografados (AES-GCM 256, PBKDF2).
@@ -40,6 +41,17 @@ Depois abra o Sui no Life: ele procura sozinho no próprio aparelho e na rede de
 
 💡 Modelos de 7B a 9B que falam português funcionam bem (ex.: Qwen 2.5 7B). Modelo maior = respostas melhores, porém mais lentas.
 
+### 📱 IA dentro do celular (experimental, Android)
+
+Sem PS4 e sem PC: em **⚙ Configurações → IA no celular**, o app identifica o seu aparelho, recomenda um modelo e baixa (uma vez, pela internet):
+
+| Modelo | Tamanho | Para |
+|---|---|---|
+| Leve (Qwen 3.5 2B) | 1,2 GB | celulares com 4 a 6 GB de RAM |
+| Melhor (Qwen 3.5 4B) | 2,6 GB | celulares com 8 GB de RAM ou mais |
+
+⚠ É experimental: pode dar erro, ser lenta, esquentar o celular e gastar bateria, e é menos esperta que a IA do PS4 ou do PC. No modo **Automático**, a IA de casa é usada quando estiver por perto; a do celular só quando ela não responder. O motor (llama.cpp) roda só dentro do celular, protegido por uma chave.
+
 Sem IA, a casa, a rotina e os menus funcionam e ela responde com frases prontas.
 
 ## Segurança e privacidade
@@ -60,8 +72,11 @@ Achou um problema de segurança? Abra uma *issue* (sem colocar dados pessoais).
 npm install
 npm start            # abre no PC (Electron)
 npm run empacotar    # gera o programa do PC em dist/
+scripts/compilar-motor-android.sh   # compila o motor de IA do celular (llama.cpp; precisa do NDK e CMake do SDK)
 npm run apk          # gera o APK (precisa de JDK 21 e Android SDK em ~/Android)
 ```
+
+O motor de IA do celular é o [llama.cpp](https://github.com/ggml-org/llama.cpp) (licença MIT), compilado para Android pelo script acima.
 
 O app é HTML/CSS/JS puro em `www/`; `desktop/` é a janela do PC (Electron) e `android/` o projeto Capacitor.
 

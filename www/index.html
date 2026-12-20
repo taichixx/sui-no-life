@@ -158,6 +158,23 @@
         </details>
       </div>
 
+      <div class="card oculto" id="ilCard"><h3>📱 IA no celular <span class="etiqueta">experimental</span></h3>
+        <p class="small">A IA roda <b>dentro do celular</b>: sem PS4, sem PC e sem internet (só o download precisa de internet, uma vez). Quando a IA de casa estiver por perto, ela continua sendo a preferida.</p>
+        <div class="aviso-il small">⚠ <b>É experimental.</b> Pode dar erro, ser lenta (a primeira resposta de cada conversa demora mais), esquentar o celular e gastar bateria. Ela é <b>menos esperta</b> que a IA do PS4 ou do PC e pode errar palavras ou esquecer coisas. Use Wi-Fi para baixar.</div>
+        <p class="small" id="ilAparelho">Verificando o seu aparelho…</p>
+        <div id="ilModelos"></div>
+        <div class="barra-prog oculto" id="ilProg"><i></i></div>
+        <p class="small" id="ilProgTxt"></p>
+        <label class="cfg"><span>Quando usar</span>
+          <select id="ilModo">
+            <option value="auto">Automático (a de casa quando estiver por perto)</option>
+            <option value="celular">Sempre a do celular</option>
+            <option value="casa">Nunca (só a IA de casa)</option>
+          </select></label>
+        <div class="linha" style="margin-top:8px"><button id="ilTestar">▶ Testar</button><button id="ilDesligar">⏹ Desligar o motor</button></div>
+        <p class="small" id="ilEstado"></p>
+      </div>
+
       <div class="card"><h3>⏱ Tempo</h3>
         <label class="cfg"><span>Velocidade do relógio da Ana</span><select class="selVel"></select></label>
         <label class="cfg"><span>O tempo para enquanto a Ana pensa na resposta</span><input type="checkbox" id="cfgPausaResp"></label>
@@ -263,6 +280,7 @@
 
       <div class="card"><h3>ℹ Sobre</h3><p class="small" id="ajSobre"></p>
         <p class="small">Criado por <b>@taichixx</b> · github.com/taichixx/sui-no-life · código aberto (licença GPL-3.0).</p>
+        <p class="small">A IA no celular usa o <b>llama.cpp</b> (licença MIT, <a href="licencas/llama.cpp-LICENSE.txt" target="_blank">ver licença</a>) e modelos <b>Qwen 3.5</b> (licença Apache 2.0), baixados do Hugging Face.</p>
         <div class="linha"><button id="cfgPadrao">Restaurar configurações padrão</button></div>
         <p class="small">Isso só volta as opções acima ao padrão. Conversas, memórias e a chave não são apagadas.</p></div>
     </div></section>
@@ -287,6 +305,7 @@
 <script src="js/db.js"></script>
 <script src="js/config.js"></script>
 <script src="js/ia.js"></script>
+<script src="js/ialocal.js"></script>
 <script src="js/mundo.js"></script>
 <script src="js/memoria.js"></script>
 <script src="js/agenda.js"></script>

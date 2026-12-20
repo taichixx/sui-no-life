@@ -16,6 +16,7 @@ const TAREFAS = (() => {
     if (rodando) return; rodando = true;
     while (fila.length) {
       while (Date.now() - ultimaConversa < 6000) await espera(1000);
+      await esperarAcordar();                         // no celular, em segundo plano, a IA não trabalha
       const t = fila.shift();
       try {
         if (t.tipo === 'analise') await MEMORIA.processarAnalise(t.usuario, t.resposta);

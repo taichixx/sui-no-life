@@ -11,7 +11,7 @@
 const SYNC = (() => {
   const PORTA = 8765, V = 1;
   // Coisas de cada aparelho: não vão nem vêm na sincronização.
-  const LOCAIS = new Set(['config', 'ia_url', 'ia_modelo', 'ia_confiaveis', 'dispositivo_id', 'sync_par', 'sync_chave_par', 'notif_agendadas', 'backup_antes_sync', 'layout', '_alterado']);
+  const LOCAIS = new Set(['config', 'ia_url', 'ia_modelo', 'ia_confiaveis', 'ia_modo', 'ialocal_modelo', 'dispositivo_id', 'sync_par', 'sync_chave_par', 'notif_agendadas', 'backup_antes_sync', 'layout', '_alterado']);
   let avisouConflito = false, chave = null, ocupado = false, ultimoAuto = 0, estado = { txt: '', conflito: null };
   const enc = new TextEncoder(), dec = new TextDecoder();
   const b64 = buf => { let s = ''; const a = new Uint8Array(buf); for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode(...a.subarray(i, i + 0x8000)); return btoa(s); };
@@ -186,7 +186,7 @@ const SYNC = (() => {
   function iniciar() {
     if (ehPC()) { ligarServidor(); return; }
     setTimeout(() => auto(true), 4000);                         // ao abrir: traz ou leva
-    setInterval(() => auto(false), 3 * 60000);                  // de tempos em tempos: só traz
+    setInterval(() => { if (appAcordado()) auto(false); }, 3 * 60000);   // de tempos em tempos: só traz (nunca dormindo)
     document.addEventListener('visibilitychange', () => auto(document.hidden));   // ao sair: leva
   }
 

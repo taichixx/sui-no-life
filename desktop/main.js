@@ -51,13 +51,15 @@ app.on('window-all-closed', () => app.quit());
 ipcMain.handle('ana:redes', () => Object.values(os.networkInterfaces()).flat()
   .filter(i => i && i.family === 'IPv4' && !i.internal).map(i => i.address));
 
+// Servidor de IA protegido por chave: só aceita um cabeçalho "Bearer <chave>" simples.
+const autorizacao = a => (typeof a === 'string' && /^Bearer [\w.\-]{1,200}$/.test(a) ? { Authorization: a } : {});
 // Resposta da IA chegando aos pedaços (streaming): cada pedaço vai para a página na hora.
 ipcMain.handle('ana:stream', async (e, id, req) => {
-  const { url, body, timeoutMs = 180000 } = req || {};
+  const { url, body, timeoutMs = 180000, auth } = req || {};
   if (!/^https?:\/\//i.test(String(url))) return { ok: false, status: 0, erro: 'Endereço inválido' };
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), timeoutMs);
   try {
-    const r = await fetch(url, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const r = await fetch(url, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', ...autorizacao(auth) }, body: JSON.stringify(body) });
     if (!r.ok || !r.body) return { ok: false, status: r.status, texto: await r.text() };
     const dec = new TextDecoder(); let tudo = '';
     for await (const parte of r.body) { const s = dec.decode(parte, { stream: true }); tudo += s; if (!e.sender.isDestroyed()) e.sender.send('ana:parte', id, s); }
@@ -80,14 +82,14 @@ ipcMain.handle('ana:focar', () => { if (win) { if (win.isMinimized()) win.restor
 
 // Pedidos HTTP para a IA saem daqui (processo principal), sem as restrições de CORS da página.
 ipcMain.handle('ana:http', async (_e, req) => {
-  const { url, method = 'GET', body, timeoutMs = 180000 } = req || {};
+  const { url, method = 'GET', body, timeoutMs = 180000, auth } = req || {};
   if (!/^https?:\/\//i.test(String(url))) return { ok: false, status: 0, erro: 'Endereço inválido' };
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), timeoutMs);
   try {
     const r = await fetch(url, {
       method, signal: ctl.signal,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...autorizacao(auth) },
       body: body ? JSON.stringify(body) : undefined,
     });
     const texto = await r.text();

@@ -33,9 +33,9 @@ const IA = (() => {
     return l.includes(`${ip}:${porta}`) || (salvo && hostPorta(salvo) === `${ip}:${porta}`);
   }
   /** HTTP: no PC passa pelo Electron (sem CORS); no celular (Capacitor) o fetch já é nativo. */
-  async function http(url, method = 'GET', body = null, timeoutMs = 180000) {
+  async function http(url, method = 'GET', body = null, timeoutMs = 180000, extras = {}) {
     if (window.anaNativo?.http) {
-      const r = await window.anaNativo.http({ url, method, body, timeoutMs });
+      const r = await window.anaNativo.http({ url, method, body, timeoutMs, auth: extras.Authorization });
       if (r.erro) throw new Error(r.erro);
       return r;
     }
@@ -43,7 +43,7 @@ const IA = (() => {
     const nativo = window.Capacitor?.isNativePlatform?.() && window.Capacitor?.Plugins?.CapacitorHttp;
     if (nativo) {
       const conectar = Math.min(timeoutMs, 4000);
-      const pedido = nativo.request({ url, method, headers: body ? { 'Content-Type': 'application/json' } : {}, data: body || undefined,
+      const pedido = nativo.request({ url, method, headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...extras }, data: body || undefined,
         connectTimeout: conectar, readTimeout: timeoutMs, responseType: 'text' });
       let t; const limite = new Promise((_, rej) => { t = setTimeout(() => rej(new Error('tempo esgotado')), timeoutMs + 1500); });
       try {
@@ -55,7 +55,7 @@ const IA = (() => {
     }
     const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), timeoutMs);
     try {
-      const r = await fetch(url, { method, signal: ctl.signal, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
+      const r = await fetch(url, { method, signal: ctl.signal, headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...extras }, body: body ? JSON.stringify(body) : undefined });
       return { ok: r.ok, status: r.status, texto: await r.text() };
     } catch (e) { throw new Error(e.name === 'AbortError' ? 'tempo esgotado' : (e.message || String(e))); }
     finally { clearTimeout(t); }
@@ -64,7 +64,10 @@ const IA = (() => {
   // Corta as palavras muito improváveis (é delas que saem coisas sem sentido, como "chutar pão").
   const AMOSTRAGEM = { top_p: 0.9, min_p: 0.05, repeat_penalty: 1.05 };
   function limparPensamento(txt) {
-    return String(txt || '').replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/^[\s\S]*?<\/think>/i, '').trim();
+    let t = String(txt || '').replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/^[\s\S]*?<\/think>/i, '');
+    // Modelos pequenos às vezes repetem um pedaço das instruções internas: corta daí em diante.
+    const i = t.search(/\[(SITUAÇÃO AGORA|FIM DA SITUAÇÃO)|Mensagem dele:/i); if (i >= 0) t = t.slice(0, i);
+    return t.trim();
   }
 
   /** Texto parcial sem o "pensamento" do modelo (inclusive um <think> ainda aberto). */
@@ -72,10 +75,11 @@ const IA = (() => {
     t = String(t || '').replace(/<think>[\s\S]*?<\/think>/gi, '');
     if (/<\/think>/i.test(t)) t = t.replace(/^[\s\S]*?<\/think>/i, '');
     const i = t.search(/<think>/i); if (i >= 0) t = t.slice(0, i);
+    const k = t.search(/\[(SITUAÇÃO AGORA|FIM DA SITUAÇÃO)|Mensagem dele:/i); if (k >= 0) t = t.slice(0, k);
     return t.trimStart();
   }
   /** Resposta em pedaços (SSE): vai chamando aoParcial(textoAtéAgora). Devolve o texto completo. */
-  async function chamarAosPedacos(corpo, timeoutMs, aoParcial) {
+  async function chamarAosPedacos(corpo, timeoutMs, aoParcial, a = alvoCasa()) {
     let buf = '', conteudo = '', bruto = '';
     const ler = s => {
       bruto += s; buf += s; let i;
@@ -88,13 +92,13 @@ const IA = (() => {
     };
     let r;
     if (window.anaNativo?.stream) {
-      r = await window.anaNativo.stream({ url: cfg.url, body: corpo, timeoutMs }, ler);
+      r = await window.anaNativo.stream({ url: a.url, body: corpo, timeoutMs, auth: cabecalhos(a).Authorization }, ler);
       if (r.erro) throw new Error(r.erro);
     } else {
       // Celular: fetch normal do WebView, lendo aos pedaços.
       const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), timeoutMs);
       try {
-        const resp = await fetch(cfg.url, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+        const resp = await fetch(a.url, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', ...cabecalhos(a) }, body: JSON.stringify(corpo) });
         if (resp.ok && resp.body?.getReader) {
           const rd = resp.body.getReader(), dec = new TextDecoder();
           for (;;) { const { done, value } = await rd.read(); if (done) break; ler(dec.decode(value, { stream: true })); }
@@ -109,42 +113,73 @@ const IA = (() => {
     return conteudo;
   }
 
+  /* ---------- qual IA usar: a de casa (PS4/PC) ou a do celular ---------- */
+  const alvoCasa = () => ({ url: cfg.url, modelo: cfg.modelo, local: false });
+  const cabecalhos = a => (a.chave ? { Authorization: 'Bearer ' + a.chave } : {});
+  let ultimoAlvo = 'casa';
+  /** modo: 'auto' (casa quando estiver por perto, senão celular), 'celular' ou 'casa'. */
+  async function alvo() {
+    const modo = (await DB.kv('ia_modo')) || 'auto';
+    if (modo === 'casa' || typeof IALOCAL === 'undefined' || !(await IALOCAL.pronta())) return alvoCasa();
+    if (modo === 'celular') return IALOCAL.alvo();
+    if (online === true && Date.now() - ultimoTeste < 30000) return alvoCasa();
+    try { const r = await http(cfg.url.replace(/\/v1\/chat\/completions\/?$/, '') + '/v1/models', 'GET', null, 2500); if (r.ok) { online = true; ultimoTeste = Date.now(); return alvoCasa(); } } catch {}
+    return IALOCAL.alvo();
+  }
+  const erroConexao = (a, e) => a.local
+    ? `A IA do celular não respondeu. Ela é experimental: tente de novo, ou feche outros apps para liberar memória. Detalhe: ${e.message}`
+    : `Não consegui falar com a IA (${a.url}). Confira se o programa de IA (Garlic no PS4, LM Studio, Ollama…) está aberto e na mesma rede, e se o endereço está certo em ⚙ Configurações. Detalhe: ${e.message}`;
+
   /** Devolve {ok:true, texto} ou {ok:false, erro}. Com aoParcial, a resposta chega aos pedaços. */
   async function chamar(mensagens, { maxTokens = 500, temperatura = 0.8, timeoutMs = 180000, aoParcial = null } = {}) {
+    const a = await alvo(); ultimoAlvo = a.local ? 'celular' : 'casa';
+    if (a.local) {
+      timeoutMs = Math.max(timeoutMs, 600000);   // celular: a primeira resposta pode demorar
+      // Modelos pequenos esquecem regras do começo: um lembrete curto no fim (não atrapalha o reaproveitamento).
+      const u = mensagens.length - 1;
+      if (mensagens[u]?.role === 'user' && String(mensagens[u].content).includes('[FIM DA SITUAÇÃO]'))
+        mensagens = [...mensagens.slice(0, u), { ...mensagens[u], content: String(mensagens[u].content).replace('[FIM DA SITUAÇÃO]',
+          'LEMBRETE: você é a Ana; ações SEMPRE em terceira pessoa entre asteriscos (ex.: *Ana sorri.*), nunca "eu sorrio"; um parágrafo curto; nunca repita este bloco.\n[FIM DA SITUAÇÃO]') }];
+    }
     // o nome que você escolheu (só no que o app escreve; o que VOCÊ escreveu vai do jeito que está)
     mensagens = mensagens.map(({ _dele, ...m }) => {
       if (_dele) return m;                                                       // mensagem antiga dele
       const t = String(m.content), k = t.indexOf('[FIM DA SITUAÇÃO]');           // a última: o bloco é do sistema, o resto é dele
       return { ...m, content: m.role === 'user' && k >= 0 ? NOME.aplicar(t.slice(0, k)) + t.slice(k) : NOME.aplicar(t) };
     });
-    if (aoParcial) {
-      try {
-        const bruto = await chamarAosPedacos({ model: cfg.modelo, messages: mensagens, temperature: temperatura, max_tokens: maxTokens, ...AMOSTRAGEM, stream: true }, timeoutMs, aoParcial);
-        const texto = limparPensamento(bruto); online = true; ultimoTeste = Date.now();
-        if (!texto) return { ok: false, erro: 'A IA respondeu vazio. Tente de novo.' };
-        return { ok: true, texto };
-      } catch (e) {
-        online = false; ultimoTeste = Date.now();
-        return { ok: false, erro: `Não consegui falar com a IA (${cfg.url}). Confira se o programa de IA (Garlic no PS4, LM Studio, Ollama…) está aberto e na mesma rede, e se o endereço está certo em ⚙ Configurações. Detalhe: ${e.message}` };
-      }
+    if (a.local) {
+      try { await IALOCAL.ligar(); }
+      catch (e) { return { ok: false, erro: `Não consegui ligar a IA do celular. ${e.message}` }; }
     }
-    try {
-      const r = await http(cfg.url, 'POST', { model: cfg.modelo, messages: mensagens, temperature: temperatura, max_tokens: maxTokens, ...AMOSTRAGEM }, timeoutMs);
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const d = JSON.parse(r.texto);
-      const texto = limparPensamento(d?.choices?.[0]?.message?.content);
-      online = true; ultimoTeste = Date.now();
+    const corpo = { model: a.modelo, messages: mensagens, temperature: temperatura, max_tokens: maxTokens, ...AMOSTRAGEM,
+      // No celular o motor tem dois espaços: 0 para a conversa e 1 para as tarefas de fundo (memória, diário),
+      // assim uma não apaga o que a outra já deixou pronto, e cada resposta sai mais rápido.
+      ...(a.local ? { chat_template_kwargs: { enable_thinking: false }, cache_prompt: true, id_slot: aoParcial ? 0 : 1 } : {}) };
+    const marcar = ok => { if (!a.local) { online = ok; ultimoTeste = Date.now(); } };
+    for (let tentativa = 0; ; tentativa++) try {
+      let texto;
+      if (aoParcial) texto = limparPensamento(await chamarAosPedacos({ ...corpo, stream: true }, timeoutMs, aoParcial, a));
+      else {
+        const r = await http(a.url, 'POST', corpo, timeoutMs, cabecalhos(a));
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        texto = limparPensamento(JSON.parse(r.texto)?.choices?.[0]?.message?.content);
+      }
+      marcar(true);
       if (!texto) return { ok: false, erro: 'A IA respondeu vazio. Tente de novo.' };
       return { ok: true, texto };
     } catch (e) {
-      online = false; ultimoTeste = Date.now();
-      return { ok: false, erro: `Não consegui falar com a IA (${cfg.url}). Confira se o programa de IA (Garlic no PS4, LM Studio, Ollama…) está aberto e na mesma rede, e se o endereço está certo em ⚙ Configurações. Detalhe: ${e.message}` };
+      // O Android pode ter fechado o motor (falta de memória): religa e tenta mais uma vez.
+      if (a.local && tentativa === 0 && !/HTTP 4/.test(e.message)) {
+        try { if (await IALOCAL.reiniciar() === 'religado') continue; } catch {}
+      }
+      marcar(false);
+      return { ok: false, erro: erroConexao(a, e) };
     }
   }
 
   /** Testa a conexão (GET /v1/models). Resultado guardado por 30 s. */
   async function status(forcar = false) {
-    if (!forcar && online !== null && Date.now() - ultimoTeste < 30000) return { online, modelos: modelosVistos, ...cfg };
+    if (!forcar && online !== null && Date.now() - ultimoTeste < 30000 && online) return { online, onde: 'casa', modelos: modelosVistos, ...cfg };
     let modelos = [];
     try {
       const r = await http(cfg.url.replace(/\/v1\/chat\/completions\/?$/, '') + '/v1/models', 'GET', null, 5000);
@@ -152,7 +187,10 @@ const IA = (() => {
       try { modelos = (JSON.parse(r.texto).data || []).map(m => m.id); } catch {}
     } catch { online = false; }
     ultimoTeste = Date.now(); modelosVistos = modelos;
-    return { online, modelos, ...cfg };
+    const modo = (await DB.kv('ia_modo')) || 'auto';
+    if (typeof IALOCAL !== 'undefined' && modo !== 'casa' && (modo === 'celular' || !online) && await IALOCAL.pronta())
+      return { online: true, onde: 'celular', modelos, ...cfg, casaOnline: online };
+    return { online, onde: 'casa', modelos, ...cfg };
   }
   /* Programas de IA que a Ana reconhece (todos com a API da OpenAI). Porta padrão de cada um. */
   const SERVIDORES = [
@@ -205,7 +243,8 @@ const IA = (() => {
       progresso(++feitos, lista.length, achados.length);
     }
     const fila = lista;
-    await Promise.all(Array.from({ length: 48 }, async () => { while (fila.length && !(pararNoPrimeiro && achados.length)) await testar(fila.shift()); }));
+    // (com o app em segundo plano no celular, a busca pausa e continua quando você voltar)
+    await Promise.all(Array.from({ length: 48 }, async () => { while (fila.length && !(pararNoPrimeiro && achados.length)) { await esperarAcordar(); await testar(fila.shift()); } }));
     return achados;
   }
   /** Busca em duas etapas: a sua rede inteira (acha todas) e, se nada, as redes comuns (para na primeira). */
@@ -214,5 +253,5 @@ const IA = (() => {
     if (a.length) return a;
     return procurar(PORTAS_IA, (f, t, n) => progresso(0.6 + f / t * 0.4, n), { redesQuais: 'comuns', pararNoPrimeiro: true });
   }
-  return { procurarIA, confiavel, SERVIDORES, nomeServidor, http, carregar, salvar, chamar, status, procurar, config: () => ({ ...cfg }), estaOnline: () => online === true, PADRAO };
+  return { onde: () => ultimoAlvo, procurarIA, confiavel, SERVIDORES, nomeServidor, http, carregar, salvar, chamar, status, procurar, config: () => ({ ...cfg }), estaOnline: () => online === true, PADRAO };
 })();

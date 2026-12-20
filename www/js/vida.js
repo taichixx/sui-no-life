@@ -259,7 +259,7 @@ const VIDA = (() => {
   const preencher = (s, o) => String(s).replace('{e}', o.e || '').replace('{t}', o.t || '').replace('{n}', o.n || '').replace('{m}', o.mat || '').replace('{f}', o.f?.nome || '');
   /** A cada tique do relógio: talvez a Ana mande uma mensagem. */
   async function tique() {
-    if (ocupada || MEMORIA.ocupada() || CONFIG.get('iniciativa') === false) return;
+    if (ocupada || MEMORIA.ocupada() || CONFIG.get('iniciativa') === false || !appAcordado()) return;
     if (!document.getElementById('bloqueio').classList.contains('oculto')) return;
     ocupada = true;
     try {

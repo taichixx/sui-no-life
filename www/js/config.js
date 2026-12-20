@@ -1,3 +1,13 @@
+/* Modo "dormindo": no celular, com o app em segundo plano, nada roda (nem relógio, nem rede, nem IA),
+   para não esquentar nem gastar bateria. Ao voltar, o tempo que passou é calculado de uma vez.
+   No PC o app continua acordado (ele avisa as mensagens e responde à sincronização do celular). */
+window.appAcordado = () => !document.hidden || window.anaNativo?.plataforma === 'pc';
+/** Espera o app voltar para a tela (resolve na hora se já está acordado). */
+window.esperarAcordar = () => new Promise(ok => {
+  if (appAcordado()) return ok();
+  const f = () => { if (appAcordado()) { document.removeEventListener('visibilitychange', f); ok(); } };
+  document.addEventListener('visibilitychange', f);
+});
 /* =====================================================================
    Configurações gerais (guardadas no aparelho).
    ===================================================================== */

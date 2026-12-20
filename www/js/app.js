@@ -47,18 +47,25 @@
     let ultimoUso = Date.now();
     for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, () => { ultimoUso = Date.now(); }, { passive: true });
     setInterval(() => {
+      if (!appAcordado()) return;
       const min = CONFIG.get('auto_tranca');
       if (min > 0 && Date.now() - ultimoUso > min * 60000 && document.getElementById('bloqueio').classList.contains('oculto')) SEG.trancar().then(() => { ultimoUso = Date.now(); });
     }, 20000);
     DIARIO.aoDormir(() => { TELAS.toast('A Ana foi dormir 💤'); });
     // relógio do mundo: a cada 10 s
     setInterval(async () => {
+      if (!appAcordado()) return;                       // dormindo: o tempo é posto em dia ao voltar
       try { await MUNDO.avancar(); MUNDO.marcarVisto(); TELAS.atualizarTopo(); CASA.tique(); TELAS.recarregarAbaSeVisivel(); VIDA.tique(); }
       catch (e) { console.warn('Relógio do mundo falhou:', e); }
     }, 10000);
-    setInterval(() => TELAS.atualizarIA(false), 30000);
+    setInterval(() => { if (appAcordado()) TELAS.atualizarIA(false); }, 30000);
     // Ao voltar para o app (celular), atualiza na hora.
-    document.addEventListener('visibilitychange', async () => { if (!document.hidden) { await MUNDO.avancar(); TELAS.atualizarTopo(); CASA.tique(); } });
+    document.addEventListener('visibilitychange', async () => {
+      if (document.hidden) return;
+      // Voltou: põe em dia o tempo que passou (rotina, sono, diário e sonhos) e confere a IA.
+      try { await MUNDO.avancar(); MUNDO.marcarVisto(); TELAS.atualizarTopo(); CASA.tique(); TELAS.recarregarAbaSeVisivel(); } catch (e) { console.warn(e); }
+      TELAS.atualizarIA(false); setTimeout(() => { if (appAcordado()) VIDA.tique(); }, 3000);
+    });
   } catch (e) {
     console.error(e);
     document.getElementById('blqCaixa').innerHTML = '<h1>✦ SUI NO LIFE</h1><p class="erro"></p>';

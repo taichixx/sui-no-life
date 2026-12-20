@@ -591,7 +591,7 @@ const CASA = (() => {
     $('bChat').onclick = () => document.body.classList.toggle('chat-open');
     addEventListener('resize', applyLayout);
     applyLayout(); showMap(); saudacao(); setChoices(opcoesMapa());
-    setInterval(() => { if (Math.random() < 0.35) sendInvite(false); }, 25000);
+    setInterval(() => { if (appAcordado() && Math.random() < 0.35) sendInvite(false); }, 25000);
   }
   /* painel de teste */
   function teste(campo, v) { if (campo === 'roupa') S.testeRoupa = v; if (campo === 'sit') S.testeSit = v; if (campo === 'pose') S.testePose = v; refreshAna(); }
